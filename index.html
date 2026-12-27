@@ -32,7 +32,7 @@
   #nums { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 18px; }
   #nums button { padding: 0; font-size: 21.429px; }
   #nums button:not(.done) { background: #21180f; color: #cdb48e; box-shadow: inset 0 2px 0 #33261a; }
-  #nums button[aria-current=true][aria-current] { background: linear-gradient(#efac52, var(--go)); box-shadow: inset 0 2px 0 #ecc88e, inset 0 -3px 0 #7a5019; }
+  #nums button[aria-current=true][aria-current] { color: #1d1914; background: linear-gradient(#efac52, var(--go)); box-shadow: inset 0 2px 0 #ecc88e, inset 0 -3px 0 #7a5019; }
   #stage { grid-area: board; width: 100%; height: 100%; position: relative; min-height: 0; }
   canvas { position: absolute; inset: 0; margin: auto; touch-action: none; display: block; }
   footer { grid-area: foot; width: 100%; max-width: 520px; display: grid; gap: 10px; }
@@ -43,13 +43,14 @@
   @media (orientation: landscape) and (max-height: 620px) {
     #app { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) minmax(290px, 350px); column-gap: 20px; grid-template-areas: "board head" "board ." "board foot"; }
   }
-  .veil { position: fixed; inset: 0; background: rgba(15,12,9,.62); display: grid; place-items: center; padding: 20px; }
+  .veil { position: fixed; inset: 0; background: rgba(15,12,9,.62); display: grid; place-items: center; padding: 20px; overflow: auto; }
   .veil > div { width: min(380px, 100%); background: var(--panel); padding: 24px 20px; text-align: center; border: 2px solid var(--ink); border-radius: 6px; box-shadow: inset 0 2px 0 var(--lit), 0 10px 30px #000a; animation: pop .22s ease-out; }
   .veil h2 { margin: 0 0 14px; font-size: 28.571px; line-height: 1.2; font-weight: 400; color: var(--head); }
   #card p { margin: 0 0 20px; line-height: 1.6; }
   #card .row { display: flex; gap: 10px; justify-content: center; }
   #next { background: linear-gradient(#efac52, var(--go)); box-shadow: inset 0 2px 0 #e0b87c, inset 0 -3px 0 #6d4617; }
   @keyframes pop { from { transform: translateY(14px); opacity: 0; } }
+  @media (orientation: landscape) and (max-height: 620px) { h1 { font-size: 21.429px; } #list > div { width: min(560px, 100%); padding: 14px 18px; } #list h2 { margin-bottom: 8px; font-size: 21.429px; } #nums { grid-template-columns: repeat(8, 1fr); margin-bottom: 12px; } }
   @media (prefers-reduced-motion: reduce) { .veil > div { animation: none; } button { transition: none; } }
 </style>
 </head>
@@ -455,7 +456,7 @@ function gearPath(g) {
 }
 // 一周の歯車。歯の形と大きさは欠けのある歯車とそろえる。動かせるものは中心を丸くくりぬく
 function fullGear(g) {
-  const big = g.r > 1, R = g.r - .04, root = R - (big ? .23 : .17), n = big ? 24 : 16, step = TAU / n, top = .5 * step, slope = .15 * step, z = big ? .07 : .055;
+  const big = g.r > 1, R = g.r - .04, root = R - (big ? .23 : .17), n = big ? 24 : 16, step = TAU / n, top = .34 * step, slope = .15 * step, z = big ? .07 : .055;
   const pt = (r, a) => [r * Math.cos(a), r * Math.sin(a)], mix = (p, q) => { const f = z / Math.hypot(q[0] - p[0], q[1] - p[1]); return [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f]; };
   const out = new Path2D(); out.moveTo(...pt(R, -top / 2 + z / R));
   for (let i = 0; i < n; i++) {

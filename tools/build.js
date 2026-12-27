@@ -5,7 +5,7 @@ const out = require('./levels.js').map((l, n) => {
   if (!o) throw Error(`${n + 1}面: 部品が重なっているか、はみ出している`);
   const sol = C.solve(P, l.st);
   if (!sol || !sol.length) throw Error(`${n + 1}面: 解けない`);
-  console.log(`${n + 1}面 ${l.w}x${l.h} 部品${l.parts.length} 空き${o.filter(v => v < 0).length} 最短${sol.length}手（回す${sol.filter(m => m.dir).length} ずらす${sol.filter(m => m.path).length}）`);
+  console.log(`${n + 1}面 ${l.w}x${l.h} 部品${l.parts.length} 空き${o.filter((v, c) => v < 0 && C.at(P, c % P.w, c / P.w | 0) >= 0).length} 最短${sol.length}手（回す${sol.filter(m => m.dir).length} ずらす${sol.filter(m => m.path).length}）`);
   return { ...l, par: sol.length };
 });
 const f = path.join(__dirname, '../index.html');
