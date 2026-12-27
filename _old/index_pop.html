@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cog Escape</title>
+<style>
+  :root { --ink: #2a2140; --bg: #37c9bd; --dot: #2fb9ae; --sun: #ffd21f; --red: #ff3b3b; }
+  * { box-sizing: border-box; touch-action: manipulation; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
+  body { background: var(--bg) radial-gradient(var(--dot) 28%, transparent 30%) 0 0 / 18px 18px; color: var(--ink);
+    font-family: "Hiragino Maru Gothic ProN", "M PLUS Rounded 1c", "Zen Maru Gothic", "HGMaruGothicMPRO", "Meiryo", system-ui, sans-serif; font-weight: 800;
+    user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+  button { font: inherit; color: inherit; background: #fff; border: 3px solid var(--ink); border-radius: 14px; cursor: pointer; min-height: 46px; padding: 0 14px;
+    box-shadow: 0 4px 0 var(--ink); white-space: nowrap; transition: transform .06s, box-shadow .06s; }
+  button:not(:disabled):active { transform: translateY(4px); box-shadow: 0 0 0 var(--ink); }
+  button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  button:disabled { background: #bfe9e4; color: #4d6b77; cursor: default; }
+  #app { height: 100dvh; display: grid; gap: 10px; justify-items: center;
+    padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    grid-template: auto minmax(0, 1fr) auto auto / minmax(0, 1fr); grid-template-areas: "head" "board" "msg" "foot"; }
+  header { grid-area: head; width: 100%; max-width: 520px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+  h1 { margin: 0; font-size: 27px; line-height: 1.1; font-weight: 900; color: var(--sun); -webkit-text-stroke: 7px var(--ink); paint-order: stroke fill; letter-spacing: .01em; padding-left: 4px; }
+  #nums { display: flex; gap: 8px; }
+  #nums button { width: 44px; padding: 0; font-size: 19px; }
+  #nums button[aria-current=true] { background: var(--sun); }
+  #stage { grid-area: board; width: 100%; height: 100%; position: relative; min-height: 0; }
+  canvas { position: absolute; inset: 0; margin: auto; touch-action: none; display: block; }
+  #msg { grid-area: msg; margin: 0; min-height: 4.5em; max-width: 32em; line-height: 1.5; font-size: 14px; text-align: center; text-wrap: balance; word-break: auto-phrase; display: grid; place-content: center; }
+  footer { grid-area: foot; width: 100%; max-width: 520px; display: grid; gap: 10px; }
+  #score { display: flex; justify-content: center; gap: 22px; font-size: 15px; }
+  #score b { font-size: 22px; font-variant-numeric: tabular-nums; margin-left: 6px; }
+  #ctl { display: grid; grid-template-columns: 1fr 1fr 1fr 60px; gap: 8px; }
+  #ctl button { padding: 0 4px; font-size: 15px; }
+  @media (orientation: landscape) and (max-height: 620px) {
+    #app { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) minmax(290px, 350px); column-gap: 20px; grid-template-areas: "board head" "board msg" "board foot"; }
+  }
+  #card { position: fixed; inset: 0; background: rgba(42,33,64,.45); display: grid; place-items: center; padding: 20px; }
+  #card > div { width: min(380px, 100%); background: #fff; padding: 26px 20px 24px; text-align: center; border: 5px solid var(--ink); border-radius: 26px; box-shadow: 0 9px 0 var(--ink); animation: pop .4s cubic-bezier(.2,1.7,.4,1); }
+  #card h2 { margin: 0 0 8px; font-size: 40px; line-height: 1.2; font-weight: 900; color: var(--red); -webkit-text-stroke: 8px var(--ink); paint-order: stroke fill; }
+  #card p { margin: 0 0 20px; line-height: 1.6; }
+  #card .row { display: flex; gap: 10px; justify-content: center; }
+  #next { background: var(--sun); }
+  @keyframes pop { from { transform: scale(.5) rotate(-6deg); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { #card > div { animation: none; } button { transition: none; } }
+</style>
+</head>
+<body>
+<div id="app">
+  <header><h1>Cog Escape</h1><nav id="nums" aria-label="ステージを選ぶ"></nav></header>
+  <div id="stage"><canvas id="cv" role="img" aria-label="部品の詰まった盤"></canvas></div>
+  <p id="msg" aria-live="polite"></p>
+  <footer>
+    <div id="score"><span>手数<b id="mv">0</b></span><span>最短<b id="par">0</b></span><span>記録<b id="rec">–</b></span></div>
+    <div id="ctl"><button id="undo">もどす</button><button id="reset">やりなおす</button><button id="hint">ヒント</button><button id="snd"></button></div>
+  </footer>
+</div>
+<div id="card" role="dialog" aria-modal="true" aria-labelledby="ct" hidden><div>
+  <h2 id="ct">だっしゅつ！</h2><p id="cp"></p>
+  <div class="row"><button id="again">もう一回</button><button id="next">次へ</button></div>
+</div></div>
+
+<script>
+/*<CORE>*/
+/* 盤のルール（ゲーム本体と面の生成の両方で使う。build.js が index.html に埋め込む）
+   部品  {t:'b',w,h}      ブロック。スライドできる。位置 = 左上のマス
+         {t:'g',r,k,pin}  歯車。r = 半径 1|2、k = 3（パックマン形）|2（半円）、pin = 軸が固定。位置 = 中心の交点
+         {t:'o'}          赤い玉（1 マス）。スライドできる。かならず先頭の部品
+   状態  [x, y, d] の配列。d は歯車の向き 0..3。四半分は 0=右上 1=右下 2=左下 3=左上で、d から k 個ぶんを占める
+   回転は 90 度回した先に入れるかだけを見る（途中でほかの部品に当たるのは無視）。
+   歯車の欠けた部分に入っている玉は、歯車と一緒に回る */
+const Core = (() => {
+  const DIR = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+  function quad(P, g, x, y, q) {
+    const out = [];
+    for (let a = 0; a < g.r; a++) for (let b = 0; b < g.r; b++) {
+      let u = a + .5, v = -(b + .5);
+      for (let n = 0; n < q; n++) [u, v] = [-v, u];
+      const cx = Math.floor(x + u), cy = Math.floor(y + v);
+      out.push(cx < 0 || cy < 0 || cx >= P.w || cy >= P.h ? -1 : cy * P.w + cx);
+    }
+    return out;
+  }
+  function prepare(lv) { return { ...lv, n: lv.parts.length, memo: lv.parts.map(() => []) }; }
+  // 部品 i が状態 s のときに占めるマス。盤からはみ出すなら null
+  function cells(P, i, s) {
+    const m = P.memo[i], k = (s[1] * 16 + s[0]) * 4 + s[2];
+    if (s[0] < 0 || s[1] < 0) return null;
+    if (m[k] !== undefined) return m[k];
+    const p = P.parts[i], out = [];
+    if (p.t === 'g') for (let q = 0; q < p.k; q++) out.push(...quad(P, p, s[0], s[1], (s[2] + q) & 3));
+    else for (let y = 0; y < (p.h || 1); y++) for (let x = 0; x < (p.w || 1); x++)
+      out.push(s[0] + x >= P.w || s[1] + y >= P.h ? -1 : (s[1] + y) * P.w + s[0] + x);
+    return m[k] = out.includes(-1) ? null : out;
+  }
+  function occupancy(P, st) {
+    const o = new Int8Array(P.w * P.h).fill(-1);
+    for (let i = 0; i < P.n; i++) {
+      const cs = cells(P, i, st[i]);
+      if (!cs) return null;
+      for (const c of cs) { if (o[c] >= 0) return null; o[c] = i; }
+    }
+    return o;
+  }
+  // 入れないときは、じゃまをしている部品の番号の配列を返す（盤の外は -1）
+  function blockers(P, o, i, s, skip = -9) {
+    const cs = cells(P, i, s);
+    return cs ? [...new Set(cs.map(c => o[c]).filter(v => v >= 0 && v !== i && v !== skip))] : [-1];
+  }
+  const put = (st, i, s) => { const n = st.slice(); n[i] = s; return n; };
+  const canSlide = (P, i) => !P.parts[i].pin;
+  function step(P, st, i, d, o = occupancy(P, st)) {
+    if (!canSlide(P, i)) return { ok: false, by: [i] };
+    const s = [st[i][0] + DIR[d][0], st[i][1] + DIR[d][1], st[i][2]], by = blockers(P, o, i, s);
+    return by.length ? { ok: false, by } : { ok: true, st: put(st, i, s) };
+  }
+  function turn(P, st, i, dir, o = occupancy(P, st)) {
+    const g = P.parts[i], [x, y, d] = st[i], s = [x, y, (d + dir + 4) & 3], ball = st[0][1] * P.w + st[0][0];
+    let to = -1;
+    for (let q = g.k; q < 4; q++) {
+      const j = quad(P, g, x, y, (d + q) & 3).indexOf(ball);
+      if (j >= 0) to = quad(P, g, x, y, (d + q + dir + 4) & 3)[j];
+      if (j >= 0 && to < 0) return { ok: false, by: [-1] };
+    }
+    const by = blockers(P, o, i, s, to >= 0 ? 0 : -9);
+    if (to >= 0 && o[to] > 0 && o[to] !== i) by.push(o[to]);
+    if (by.length) return { ok: false, by };
+    let n = put(st, i, s);
+    if (to >= 0) n = put(n, 0, [to % P.w, to / P.w | 0, 0]);
+    return { ok: true, st: n, carry: to >= 0 };
+  }
+  const solved = (P, st) => st[0][0] === P.exit[0] && st[0][1] === P.exit[1];
+  // 1 手 = 90 度の回転、または 1 つの部品を続けてずらすこと（何マスでも、途中で曲がってもよい）
+  function moves(P, st) {
+    const out = [], o = occupancy(P, st);
+    for (let i = 0; i < P.n; i++) {
+      if (P.parts[i].t === 'g') for (const dir of [1, -1]) { const t = turn(P, st, i, dir, o); if (t.ok) out.push({ i, dir, st: t.st, carry: t.carry }); }
+      if (!canSlide(P, i)) continue;
+      const seen = new Set([st[i][1] * 16 + st[i][0]]), q = [{ s: st[i], path: [] }];
+      for (const e of q) for (let d = 0; d < 4; d++) {
+        const s = [e.s[0] + DIR[d][0], e.s[1] + DIR[d][1], e.s[2]], k = s[1] * 16 + s[0];
+        if (seen.has(k) || blockers(P, o, i, s).length) continue;
+        seen.add(k); const path = [...e.path, d]; q.push({ s, path }); out.push({ i, path, st: put(st, i, s) });
+      }
+    }
+    return out;
+  }
+  // 同じ種類の部品どうしは入れ替わっても同じ状態とみなす
+  function key(P, st) {
+    if (!P.kind) P.kind = P.parts.map(p => p.t === 'b' ? p.w * 4 + p.h : p.t === 'g' ? 32 + p.r * 8 + p.k * 2 + (p.pin ? 1 : 0) : 0);
+    return st.map((s, i) => String.fromCharCode(P.kind[i] * 1024 + (s[1] * 16 + s[0]) * 4 + s[2])).sort().join('');
+  }
+  function solve(P, start, cap = 300000) {
+    if (solved(P, start)) return [];
+    const seen = new Set([key(P, start)]), q = [{ st: start, p: -1 }];
+    for (let s = 0; s < q.length && q.length < cap; s++) for (const m of moves(P, q[s].st)) {
+      const k = key(P, m.st);
+      if (seen.has(k)) continue;
+      seen.add(k); q.push({ st: m.st, p: s, m });
+      if (solved(P, m.st)) { const path = []; for (let e = q.length - 1; e > 0; e = q[e].p) path.unshift(q[e].m); return path; }
+    }
+    return null;
+  }
+  return { DIR, prepare, cells, occupancy, step, turn, moves, solved, key, solve, canSlide };
+})();
+/*</CORE>*/
+/*<LEVELS>*/
+const LEVELS = [
+{"w":5,"h":5,"exit":[0,0],"parts":[{"t":"o"},{"t":"g","r":2,"k":3,"pin":true},{"t":"g","r":1,"k":2,"pin":false},{"t":"b","w":3,"h":1},{"t":"b","w":1,"h":2},{"t":"b","w":2,"h":1}],"st":[[4,3,0],[2,2,2],[2,3,0],[2,4,0],[4,1,0],[0,4,0]],"par":7},
+{"w":5,"h":6,"exit":[3,5],"parts":[{"t":"o"},{"t":"g","r":2,"k":3,"pin":true},{"t":"g","r":1,"k":3,"pin":false},{"t":"b","w":2,"h":1},{"t":"b","w":1,"h":2},{"t":"b","w":2,"h":1},{"t":"b","w":3,"h":1},{"t":"b","w":1,"h":1}],"st":[[3,4,0],[2,3,2],[4,4,3],[3,5,0],[2,4,0],[0,0,0],[2,0,0],[2,3,0]],"par":12},
+{"w":6,"h":7,"exit":[0,2],"parts":[{"t":"o"},{"t":"g","r":2,"k":3,"pin":true},{"t":"g","r":1,"k":3,"pin":false},{"t":"g","r":1,"k":2,"pin":true},{"t":"b","w":2,"h":1},{"t":"b","w":1,"h":3},{"t":"b","w":1,"h":3},{"t":"b","w":1,"h":2},{"t":"b","w":2,"h":1},{"t":"b","w":1,"h":2},{"t":"b","w":3,"h":1},{"t":"b","w":1,"h":2},{"t":"b","w":1,"h":1}],"st":[[5,3,0],[2,4,0],[1,1,3],[5,3,3],[2,1,0],[5,4,0],[4,3,0],[0,1,0],[0,3,0],[4,0,0],[2,6,0],[5,0,0],[1,6,0]],"par":21}
+];
+/*</LEVELS>*/
+
+const $ = id => document.getElementById(id), TAU = Math.PI * 2, HALF = Math.PI / 2;
+const cv = $('cv'), cx = cv.getContext('2d');
+const RIM = .2, INK = '#2a2140', LW = .06;     // マスを 1 とした長さ。RIM = 枠の太さ、pad = 盤の外の余白（左, 上, 右, 下）
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const save = (() => { try { return JSON.parse(localStorage.getItem('cog-escape-2')) || {}; } catch { return {}; } })();
+save.best = save.best || {};
+const store = () => { try { localStorage.setItem('cog-escape-2', JSON.stringify(save)); } catch {} };
+const idOf = l => JSON.stringify([l.w, l.h, l.exit, l.parts, l.st]);   // 記録は面の中身で覚える
+
+const HELP = [
+  '赤い玉を出口のベルトへ！ ブロックと黄色い歯車は、ドラッグでずらせます。歯車は、進ませたいほうの端をタップすると90度回ります。',
+  '灰色の歯車は軸が固定。回すだけで、ずらせません。欠けたところに入った玉は、一緒に回ります。',
+  '',
+];
+let pad = [0, 0, 0, 0], num = 0, P, st, hist, over, outro, hint, drag, vis, spin, shake, S = 50, side, gpath, face = 'smile', faceTill = 0, bits = [];
+
+/* ---------- 面 ---------- */
+function load(n) {
+  num = Math.max(0, Math.min(n, LEVELS.length - 1)); save.now = num; store();
+  const lv = LEVELS[num];
+  P = Core.prepare(lv); st = lv.st.map(s => s.slice());
+  hist = []; over = false; outro = hint = drag = spin = null; shake = {}; bits = []; faceTill = 0;
+  vis = st.map(s => [s[0], s[1]]);
+  const [x, y] = P.exit;
+  side = x === P.w - 1 ? [1, 0] : x === 0 ? [-1, 0] : y === 0 ? [0, -1] : [0, 1];
+  pad = [[-1, 0], [0, -1], [1, 0], [0, 1]].map(d => d[0] === side[0] && d[1] === side[1] ? 1.1 : .32);
+  gpath = P.parts.map(p => p.t === 'g' ? gearPath(p) : null);
+  $('card').hidden = true; $('msg').textContent = HELP[num]; ui(); layout();
+}
+function ui() {
+  const lv = LEVELS[num];
+  $('mv').textContent = hist.length; $('par').textContent = lv.par; $('rec').textContent = save.best[idOf(lv)] || '–';
+  $('undo').disabled = $('reset').disabled = !hist.length || over; $('hint').disabled = over;
+  $('nums').replaceChildren(...LEVELS.map((l, i) => {
+    const b = document.createElement('button'); b.textContent = i + 1; b.onclick = () => load(i);
+    b.setAttribute('aria-label', `ステージ${i + 1}${save.best[idOf(l)] ? ' クリア済み' : ''}`); b.setAttribute('aria-current', i === num); return b;
+  }));
+}
+const mood = (f, ms) => { face = f; faceTill = performance.now() + ms; };
+
+/* ---------- 手 ---------- */
+// hist の 1 つが 1 手。同じ部品を続けてずらしたら、まとめて 1 手に数える
+function record(before, i, slide) {
+  const last = hist[hist.length - 1];
+  if (slide && last && last.slide && last.i === i) { if (last.st[i][0] === st[i][0] && last.st[i][1] === st[i][1]) hist.pop(); }
+  else hist.push({ st: before, i, slide });
+  hint = null; ui();
+  if (Core.solved(P, st)) finish();
+}
+function bump(by, i) {
+  const now = performance.now(); shake[i] = now; by.forEach(b => { if (b >= 0) shake[b] = now + 40; });
+  mood('ouch', 500); snd.bonk();
+}
+function rotate(i, dir) {
+  if (over) return;
+  const t = Core.turn(P, st, i, dir), now = performance.now();
+  if (!t.ok) { spin = { i, dir, at: now, fail: true }; bump(t.by, i); return; }
+  const before = st; st = t.st;
+  spin = { i, dir, at: now, ball: t.carry ? [before[0][0] + .5, before[0][1] + .5] : null };
+  if (t.carry) { vis[0] = [st[0][0], st[0][1]]; mood('wow', 450); }
+  snd.turn(P.parts[i].r); record(before, i, false);
+}
+function finish() {
+  over = true; drag = null; hint = null; const k = idOf(LEVELS[num]);
+  if (!save.best[k] || hist.length < save.best[k]) save.best[k] = hist.length;
+  store(); ui(); outro = { at: performance.now() }; mood('joy', 9e9); snd.win();
+}
+function showCard() {
+  const par = LEVELS[num].par, n = hist.length, last = num === LEVELS.length - 1;
+  $('cp').textContent = n <= par ? `${n}手！ これが最短！` : `${n}手でクリア。最短は${par}手。`;
+  $('next').textContent = last ? 'ステージ1へ' : '次のステージ'; $('card').hidden = false; $('next').focus({ preventScroll: true });
+}
+
+/* ---------- 入力 ---------- */
+const local = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / S - pad[0], (e.clientY - r.top) / S - pad[1]]; };
+function pick(x, y) {
+  if (x < 0 || y < 0 || x >= P.w || y >= P.h) return -1;
+  return Core.occupancy(P, st)[(y | 0) * P.w + (x | 0)];
+}
+// 歯車のどちらの端に近いところを押したか。右回りの先頭側なら 1、反対側なら -1（どの向きでも両方に回せる）
+function lead(g, s, x, y) {
+  const a = Math.atan2(y - s[1], x - s[0]) - (s[2] - 1 + g.k / 2) * HALF;
+  return Math.sin(a) >= 0 ? 1 : -1;
+}
+cv.addEventListener('pointerdown', e => {
+  if (over || drag) return;
+  const [x, y] = local(e), i = pick(x, y); if (i < 0) return;
+  const g = P.parts[i];
+  drag = { id: e.pointerId, i, x, y, px: e.clientX, py: e.clientY, live: false, base: st, from: st[i], off: [0, 0], sum: 0, a: Math.atan2(y - st[i][1], x - st[i][0]), pin: g.pin, dir: g.t === 'g' ? lead(g, st[i], x, y) : 0 };
+  try { cv.setPointerCapture(e.pointerId); } catch {}
+});
+cv.addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const [x, y] = local(e), D = drag, i = D.i;
+  if (!D.live) { if (Math.hypot(e.clientX - D.px, e.clientY - D.py) < 8) return; D.live = true; if (!D.pin) snd.pick(); }
+  if (D.pin) {                                             // 固定の歯車は、つまんで回す
+    const a = Math.atan2(y - st[i][1], x - st[i][0]), da = Math.atan2(Math.sin(a - D.a), Math.cos(a - D.a)); D.a = a;
+    if (Math.hypot(x - st[i][0], y - st[i][1]) < .2) return;
+    D.sum += da / HALF;
+    if (Math.abs(D.sum) > .5) { const dir = Math.sign(D.sum); if (Core.turn(P, st, i, dir).ok) { D.sum -= dir; rotate(i, dir); } else { D.sum = 0; if (!D.told) rotate(i, dir); D.told = true; } }
+    return;
+  }
+  for (let n = 0; n < 40; n++) {                           // 指の位置まで 1 マスずつ進める
+    const dx = D.from[0] + x - D.x - st[i][0], dy = D.from[1] + y - D.y - st[i][1];
+    const opt = [[Math.abs(dx), dx > 0 ? 0 : 2], [Math.abs(dy), dy > 0 ? 1 : 3]].sort((a, b) => b[0] - a[0]);
+    const go = opt.find(o => o[0] > .5 && Core.step(P, st, i, o[1]).ok);
+    if (go) { st = Core.step(P, st, i, go[1]).st; snd.step(); if (i === 0 && Core.solved(P, st)) { end(false); return; } continue; }
+    const [m, d] = opt[0], r = Core.step(P, st, i, d), v = r.ok ? Math.min(m, .5) : Math.min(m * .12, .07);
+    D.off = [Core.DIR[d][0] * v, Core.DIR[d][1] * v];
+    if (!r.ok && m > .6 && D.wall !== d) { D.wall = d; bump(r.by, i); } else if (r.ok) D.wall = -1;
+    break;
+  }
+});
+function end(cancel) {
+  const D = drag; drag = null; if (!D) return;
+  if (!D.live) { if (cancel) return; if (P.parts[D.i].t === 'g') rotate(D.i, D.dir); else { shake[D.i] = performance.now(); if (D.i === 0) mood('wow', 400); } return; }
+  if (!D.pin && (st[D.i][0] !== D.from[0] || st[D.i][1] !== D.from[1])) { snd.drop(); record(D.base, D.i, true); }
+}
+cv.addEventListener('pointerup', e => { if (drag && e.pointerId === drag.id) end(false); });
+cv.addEventListener('pointercancel', e => { if (drag && e.pointerId === drag.id) end(true); });
+cv.addEventListener('contextmenu', e => e.preventDefault());
+$('undo').onclick = () => { drag = spin = hint = null; if (!hist.length || over) return; st = hist.pop().st; ui(); };
+$('reset').onclick = $('again').onclick = () => load(num);
+$('next').onclick = () => load((num + 1) % LEVELS.length);
+$('hint').onclick = () => {
+  if (over) return; if (drag) end(true);
+  if (over) return;
+  const path = Core.solve(P, st); if (!path) return;
+  hint = path[0]; $('msg').textContent = `あと${path.length}手。矢印のとおりに${hint.dir ? '回して' : 'ずらして'}みよう。`;
+};
+
+/* ---------- 描画 ---------- */
+const COL = { crate: ['#ffa04a', '#e67a22'], tank: ['#5edb78', '#33b257'], pipe: ['#bb8cff', '#8f5be0'], bot: ['#58b4ff', '#2f86dc'], cog: ['#ffd83a', '#f2ac12'], fix: ['#b4c1d6', '#8493b0'], ball: ['#ff4b46', '#d3202f'] };
+function gearPath(g) {   // 向き 0（右上の四半分から時計回り）で、軸を原点にした形
+  const p = new Path2D(), e = .07, R = g.r - .06, root = R - (g.r > 1 ? .2 : .17), sweep = g.k * HALF, n = g.k * (g.r > 1 ? 4 : 2), a0 = -HALF, step = sweep / n;
+  const pt = (r, a) => [r * Math.cos(a), r * Math.sin(a)], ex = Math.asin(e / root);
+  p.moveTo(...(g.k === 3 ? [-e, -e] : [e, 0])); p.lineTo(...pt(root, a0 + ex));
+  for (let i = 0; i < n; i++) for (const [r, f] of [[root, .2], [R, .3], [R, .7], [root, .8]]) p.lineTo(...pt(r, a0 + step * (i + f)));
+  p.lineTo(...pt(root, a0 + sweep - ex)); p.closePath(); return p;
+}
+const box = (w, h, r = .16, m = .05) => { const p = new Path2D(); p.roundRect(m, m, w - 2 * m, h - 2 * m, r); return p; };
+// べた塗りの影、太い線、2 色の塗り分け。光はいつも左上から
+function solid(path, [lit, dark], mat, lift = 0) {
+  const at = (dx, dy) => { const q = new Path2D(); q.addPath(path, new DOMMatrix().translate(dx, dy).multiply(mat)); return q; };
+  const p = at(0, 0);
+  cx.fillStyle = 'rgba(42,33,64,.28)'; cx.fill(at(.05 + lift, .08 + lift * 1.6));
+  cx.save(); cx.clip(p); cx.fillStyle = dark; cx.fill(p); cx.fillStyle = lit; cx.fill(at(-.07, -.1)); cx.restore();
+  cx.strokeStyle = INK; cx.lineWidth = LW; cx.lineJoin = 'round'; cx.stroke(p);
+}
+const line = (pts, c, w) => { cx.beginPath(); pts.forEach((p, i) => i ? cx.lineTo(...p) : cx.moveTo(...p)); cx.strokeStyle = c; cx.lineWidth = w; cx.lineCap = cx.lineJoin = 'round'; cx.stroke(); };
+const dot = (x, y, r, fill, stroke, w = .045) => { cx.beginPath(); cx.arc(x, y, r, 0, TAU); if (fill) { cx.fillStyle = fill; cx.fill(); } if (stroke) { cx.strokeStyle = stroke; cx.lineWidth = w; cx.stroke(); } };
+function block(p, now, lift) {
+  const { w, h } = p, I = new DOMMatrix(), long = Math.max(w, h);
+  if (long === 1) {            // 木箱
+    solid(box(1, 1, .12), COL.crate, I, lift);
+    line([[.28, .28], [.72, .72]], '#b9560f', .1); line([[.72, .28], [.28, .72]], '#b9560f', .1);
+  } else if (w === h) {        // 居眠りしている組立機
+    solid(box(2, 2, .3), COL.bot, I, lift);
+    cx.beginPath(); cx.roundRect(.36, .42, 1.28, .82, .22); cx.fillStyle = '#fff'; cx.fill(); cx.strokeStyle = INK; cx.lineWidth = .05; cx.stroke();
+    for (const x of [.72, 1.28]) { cx.beginPath(); cx.arc(x, .76, .13, .15, Math.PI - .15); cx.strokeStyle = INK; cx.lineWidth = .06; cx.lineCap = 'round'; cx.stroke(); }
+    dot(1, 1.03, .06, INK);
+    ['#ff4b46', '#ffd83a', '#5edb78'].forEach((c, i) => dot(.62 + i * .38, 1.55, .11, c, INK));
+  } else {
+    if (h > w) cx.transform(0, 1, 1, 0, 0, 0);   // 縦長は横長を裏返して描く
+    const c = long === 2 ? COL.tank : COL.pipe;
+    solid(box(long, 1, long === 2 ? .3 : .14), c, I, lift);
+    if (long === 2) {          // タンク
+      cx.beginPath(); cx.roundRect(.4, .3, 1.2, .4, .2); cx.fillStyle = '#e9fff0'; cx.fill();
+      cx.save(); cx.clip(); cx.fillStyle = '#1f9a57'; cx.fillRect(.4, .3, .78 + (calm.matches ? 0 : .05 * Math.sin(now / 500)), .4); cx.restore();
+      cx.strokeStyle = INK; cx.lineWidth = .05; cx.stroke(); dot(.7, .5, .06, '#a9f0bd'); dot(.93, .44, .035, '#a9f0bd');
+    } else {                   // 配管
+      line([[.45, .5], [2.55, .5]], INK, .4); line([[.45, .5], [2.55, .5]], '#e3d0ff', .3);
+      for (const x of [.5, 1.5, 2.5]) { cx.beginPath(); cx.roundRect(x - .14, .2, .28, .6, .08); cx.fillStyle = c[1]; cx.fill(); cx.strokeStyle = INK; cx.lineWidth = .05; cx.stroke(); }
+    }
+  }
+}
+function gear(i, ang, lift) {
+  const g = P.parts[i], c = g.pin ? COL.fix : COL.cog, m = new DOMMatrix().rotate(ang * 180 / Math.PI);
+  solid(gpath[i], c, m, lift);
+  cx.save(); cx.rotate(ang);
+  if (g.r > 1) for (let q = 0; q < g.k; q++) { const a = (q - .5) * HALF; dot(1.12 * Math.cos(a), 1.12 * Math.sin(a), .33, g.pin ? '#5f6d8c' : '#d98a00', INK, .055); }
+  else for (let q = 0; q < g.k; q++) { const a = (q - .5) * HALF; dot(.52 * Math.cos(a), .52 * Math.sin(a), .1, g.pin ? '#5f6d8c' : '#d98a00'); }
+  cx.restore();
+}
+function hub(g, ang) {
+  if (g.pin) { dot(0, 0, g.r > 1 ? .27 : .19, '#5a6786', INK, .055); cx.save(); cx.rotate(ang); const l = g.r > 1 ? .13 : .09; line([[-l, 0], [l, 0]], '#fff', .055); line([[0, -l], [0, l]], '#fff', .055); cx.restore(); }
+  else { dot(0, 0, g.r > 1 ? .27 : .19, '#fff', INK, .055); dot(0, 0, .07, INK); }
+}
+function ballDraw(now, lift) {
+  const c = new Path2D(); c.arc(0, 0, .4, 0, TAU); solid(c, COL.ball, new DOMMatrix(), lift);
+  cx.save(); cx.rotate(-.7); cx.beginPath(); cx.ellipse(0, -.28, .11, .045, 0, 0, TAU); cx.fillStyle = '#ffd0cc'; cx.fill(); cx.restore();
+  const f = now < faceTill ? face : 'smile', blink = !calm.matches && f === 'smile' && now % 3400 < 130, lx = side[0] * .04, ly = side[1] * .03;
+  for (const s of [-1, 1]) {
+    const x = s * .14 + lx, y = -.04 + ly;
+    if (f === 'ouch') line([[x - s * .06 * -1, y - .07], [x - s * .05, y], [x + s * .06, y + .07]], INK, .05);
+    else if (f === 'joy' || blink) { cx.beginPath(); cx.arc(x, y + .03, .07, Math.PI, 0); cx.strokeStyle = INK; cx.lineWidth = .05; cx.lineCap = 'round'; cx.stroke(); }
+    else { cx.beginPath(); cx.ellipse(x, y, f === 'wow' ? .075 : .055, f === 'wow' ? .1 : .085, 0, 0, TAU); cx.fillStyle = INK; cx.fill(); dot(x + .015, y - .035, .022, '#fff'); }
+  }
+  cx.beginPath();
+  if (f === 'wow' || f === 'ouch') { cx.ellipse(lx, .16 + ly, .05, .06, 0, 0, TAU); cx.fillStyle = INK; cx.fill(); }
+  else { cx.arc(lx, .1 + ly, .09, .1, Math.PI - .1); if (f === 'joy') { cx.closePath(); cx.fillStyle = '#fff'; cx.fill(); } cx.strokeStyle = INK; cx.lineWidth = .045; cx.lineCap = 'round'; cx.stroke(); }
+}
+function belt(now) {   // 出口のコンベア
+  const [x, y] = P.exit;
+  cx.save(); cx.translate(x + .5, y + .5); cx.rotate(Math.atan2(side[1], side[0]));
+  cx.fillStyle = '#fff'; cx.fillRect(.4, -.5, .4, 1);
+  cx.beginPath(); cx.roundRect(.5, -.5, 1.02, 1, .1); cx.fillStyle = '#4a4466'; cx.fill(); cx.strokeStyle = INK; cx.lineWidth = .08; cx.stroke(); cx.clip();
+  cx.fillStyle = '#ffd83a'; cx.fillRect(.5, -.5, 1.02, .13); cx.fillRect(.5, .37, 1.02, .13);
+  const t = calm.matches ? 0 : now / 900 % 1;
+  for (let k = -1; k < 3; k++) { const a = .5 + (k + t) * .45; line([[a, -.2], [a + .18, 0], [a, .2]], '#ffd83a', .1); }
+  cx.restore();
+}
+function layout() {
+  const b = $('stage').getBoundingClientRect(), d = Math.min(3, devicePixelRatio || 1);
+  S = Math.max(20, Math.min(b.width / (P.w + pad[0] + pad[2]), b.height / (P.h + pad[1] + pad[3]), 96));
+  const w = S * (P.w + pad[0] + pad[2]), h = S * (P.h + pad[1] + pad[3]);
+  cv.style.width = w + 'px'; cv.style.height = h + 'px'; cv.width = Math.round(w * d); cv.height = Math.round(h * d);
+  draw(performance.now());
+}
+const back = t => { const c = 1.9, u = t - 1; return 1 + (c + 1) * u * u * u + c * u * u; };
+let prev = 0;
+function frame(now) {
+  const dt = Math.min(120, now - prev); prev = now;
+  vis.forEach((v, i) => {
+    const o = drag && drag.live && drag.i === i ? drag.off : [0, 0], k = calm.matches ? 1 : 1 - Math.exp(-dt / 38);
+    v[0] += (st[i][0] + o[0] - v[0]) * k; v[1] += (st[i][1] + o[1] - v[1]) * k;
+  });
+  if (outro && !outro.done && now - outro.at > 1300) { outro.done = true; showCard(); }
+  draw(now); requestAnimationFrame(frame);
+}
+function draw(now) {
+  const u = cv.width / (P.w + pad[0] + pad[2]);
+  cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, cv.width, cv.height); cx.setTransform(u, 0, 0, u, pad[0] * u, pad[1] * u);
+  // 白い盤
+  cx.beginPath(); cx.roundRect(-RIM, -RIM + .16, P.w + RIM * 2, P.h + RIM * 2, .3); cx.fillStyle = INK; cx.fill();
+  cx.beginPath(); cx.roundRect(-RIM, -RIM, P.w + RIM * 2, P.h + RIM * 2, .3); cx.fillStyle = INK; cx.fill();
+  cx.beginPath(); cx.roundRect(-.06, -.06, P.w + .12, P.h + .12, .18); cx.fillStyle = '#fff'; cx.fill();
+  for (let y = 0; y < P.h; y++) for (let x = 0; x < P.w; x++) dot(x + .5, y + .5, .05, '#dcdfea');
+  belt(now);
+  let sp = null;
+  if (spin) { const T = spin.fail ? 260 : 300, t = calm.matches ? 1 : (now - spin.at) / T; if (t >= 1) spin = null; else sp = { ...spin, t: Math.max(0, t) }; }
+  const angOf = i => {
+    let a = st[i][2] * HALF;
+    if (sp && sp.i === i) a += sp.fail ? sp.dir * .35 * Math.sin(sp.t * Math.PI) : -sp.dir * HALF * (1 - back(sp.t));
+    if (drag && drag.pin && drag.i === i) a += Math.max(-.3, Math.min(.3, drag.sum * .8));
+    return a;
+  };
+  const top = sp ? sp.i : drag && drag.live ? drag.i : -1, order = P.parts.map((_, i) => i).sort((a, b) => (a === top) - (b === top) || (a === 0) - (b === 0));
+  const one = i => {
+    const p = P.parts[i]; let [x, y] = vis[i], lift = i === top && !(sp && sp.fail) ? .05 : 0, sc = 1;
+    const sh = now - (shake[i] || -1e9);
+    if (sh >= 0 && sh < 300 && !calm.matches) x += .06 * Math.sin(sh / 22) * (1 - sh / 300);
+    cx.save();
+    if (p.t === 'g') { cx.translate(x, y); if (lift) cx.scale(1.04, 1.04); gear(i, angOf(i), lift); }
+    else if (p.t === 'b') { cx.translate(x, y); if (lift) { cx.translate(p.w / 2, p.h / 2); cx.scale(1.04, 1.04); cx.translate(-p.w / 2, -p.h / 2); } block(p, now, lift); }
+    else {
+      x += .5; y += .5;
+      if (sp && sp.ball && !sp.fail) {     // 歯車に運ばれる玉は、軸のまわりを回る
+        const [gx, gy] = st[sp.i], a = Math.atan2(sp.ball[1] - gy, sp.ball[0] - gx) + sp.dir * HALF * back(sp.t), r = Math.hypot(sp.ball[0] - gx, sp.ball[1] - gy);
+        x = gx + r * Math.cos(a); y = gy + r * Math.sin(a);
+      }
+      if (outro) {
+        const t = now - outro.at, h = Math.min(1, t / 420), e = Math.max(0, Math.min(1, (t - 420) / 650));
+        y -= Math.sin(h * Math.PI) * .35; x += side[0] * e * 1.05; y += side[1] * e * 1.05;
+      }
+      cx.translate(x, y); ballDraw(now, lift);
+    }
+    cx.restore();
+  };
+  order.filter(i => i !== top).forEach(one);
+  if (top >= 0) { one(top); if (sp && sp.ball && top !== 0) one(0); }
+  P.parts.forEach((p, i) => { if (p.t !== 'g') return; cx.save(); cx.translate(...vis[i]); hub(p, angOf(i)); cx.restore(); });
+  if (hint) hintDraw(now);
+  if (outro && !calm.matches) confetti(now);
+}
+function hintDraw(now) {
+  const i = hint.i, p = P.parts[i], pts = [];
+  if (hint.dir) {
+    const R = p.r * .72, s = hint.dir; for (let k = 0; k <= 16; k++) { const a = -HALF - s * .9 + s * 1.8 * k / 16; pts.push([st[i][0] + R * Math.cos(a), st[i][1] + R * Math.sin(a)]); }
+  } else {
+    const c = p.t === 'g' ? [0, 0] : [(p.w || 1) / 2, (p.h || 1) / 2]; let x = st[i][0] + c[0], y = st[i][1] + c[1]; pts.push([x, y]);
+    for (const d of hint.path) { x += Core.DIR[d][0]; y += Core.DIR[d][1]; pts.push([x, y]); }
+  }
+  const [a, b] = pts.slice(-2), t = Math.atan2(b[1] - a[1], b[0] - a[0]), pulse = calm.matches ? 0 : .025 * Math.sin(now / 130);
+  const at = (l, q) => [b[0] + l * Math.cos(t + q), b[1] + l * Math.sin(t + q)], head = [at(.3, 2.4), b, at(.3, -2.4)];
+  line(pts, INK, .27 + pulse); line(head, INK, .27 + pulse); line(pts, '#ff5fa8', .14 + pulse); line(head, '#ff5fa8', .14 + pulse);
+}
+function confetti(now) {
+  if (!bits.length) for (let k = 0; k < 46; k++) bits.push({ a: Math.random() * TAU, v: 2 + Math.random() * 5, c: ['#ffd83a', '#ff5fa8', '#58b4ff', '#5edb78', '#bb8cff'][k % 5], r: Math.random() * 6 });
+  const t = (now - outro.at - 350) / 1000; if (t < 0 || t > 1.6) return;
+  const ox = P.exit[0] + .5, oy = P.exit[1] + .5;
+  for (const b of bits) { cx.save(); cx.translate(ox + Math.cos(b.a) * b.v * t, oy + Math.sin(b.a) * b.v * t - 2 * t + 4 * t * t); cx.rotate(b.r + t * 7); cx.fillStyle = b.c; cx.strokeStyle = INK; cx.lineWidth = .03; cx.beginPath(); cx.rect(-.09, -.06, .18, .12); cx.fill(); cx.stroke(); cx.restore(); }
+}
+
+/* ---------- 音 ---------- */
+let ac;
+function tone(f, at, len, vol, type = 'triangle', f2 = f) {
+  if (save.mute) return;
+  try {
+    ac = ac || new AudioContext(); if (ac.state === 'suspended') ac.resume();
+    const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + at;
+    o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f2, t + len);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + len);
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + len);
+  } catch {}
+}
+const snd = {
+  pick: () => tone(520, 0, .06, .12, 'triangle', 760), step: () => tone(360, 0, .04, .1, 'square', 260), drop: () => tone(300, 0, .09, .2, 'triangle', 140),
+  turn: r => { const f = r > 1 ? 330 : 520; [0, .06, .12].forEach((t, i) => tone(f * (1 + i * .12), t, .05, .1, 'square')); tone(f * 2, .2, .1, .12); },
+  bonk: () => tone(190, 0, .14, .22, 'triangle', 80), win: () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, i * .1, .2, .14, 'square')),
+};
+const sndUi = () => { $('snd').textContent = save.mute ? '音×' : '音○'; $('snd').setAttribute('aria-label', save.mute ? '音は切。押すと入' : '音は入。押すと切'); };
+$('snd').onclick = () => { save.mute = !save.mute; store(); sndUi(); snd.pick(); };
+
+sndUi(); load(save.now || 0);
+new ResizeObserver(layout).observe($('stage'));
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

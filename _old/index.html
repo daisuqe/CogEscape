@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cog Escape</title>
+<style>
+  :root { --bg: #171614; --ink: #ece7da; --dim: #a19b8d; --line: #4a4740; --red: #e0301e; }
+  * { box-sizing: border-box; touch-action: manipulation; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
+  body { background: radial-gradient(ellipse at 50% 45%, #2a2825, var(--bg) 65%, #0c0b0a); color: var(--ink);
+    font-family: "Hiragino Mincho ProN", "Yu Mincho", YuMincho, "Noto Serif JP", serif; font-weight: 600;
+    user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+  button { font: inherit; color: inherit; background: none; border: 1px solid var(--line); cursor: pointer; min-height: 44px; padding: 0 14px; border-radius: 3px; white-space: nowrap; }
+  button:focus-visible, canvas:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  button:disabled { opacity: .35; cursor: default; }
+  @media (hover: hover) { button:not(:disabled):hover { border-color: var(--ink); } }
+
+  #app { height: 100dvh; display: grid; gap: 8px; justify-items: center;
+    padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    grid-template: auto auto minmax(0, 1fr) auto auto / minmax(0, 1fr); grid-template-areas: "head" "nums" "board" "msg" "foot"; }
+  header { grid-area: head; width: 100%; max-width: 560px; display: flex; align-items: center; justify-content: space-between; }
+  h1 { margin: 0; font-size: 26px; letter-spacing: .04em; }
+  #nums { grid-area: nums; width: 100%; max-width: 560px; display: grid; grid-template-columns: repeat(10, 1fr); }
+  #nums button { min-height: 38px; padding: 0; border: 0; color: var(--dim); font-size: 17px; font-variant-numeric: tabular-nums; }
+  #nums button.done { color: var(--ink); }
+  #nums button.best { text-decoration: underline; text-underline-offset: 5px; }
+  #nums button[aria-current=true] { background: var(--ink); color: var(--bg); text-decoration-color: var(--bg); }
+  #stage { grid-area: board; width: 100%; height: 100%; position: relative; min-height: 0; }
+  canvas { position: absolute; inset: 0; margin: auto; touch-action: none; display: block; }
+  #msg { grid-area: msg; margin: 0; min-height: 3em; max-width: 34em; line-height: 1.5; font-size: 15px; text-align: center; text-wrap: balance; display: grid; place-content: center; }
+  footer { grid-area: foot; width: 100%; max-width: 560px; display: grid; gap: 8px; }
+  #score { display: flex; justify-content: center; gap: 24px; font-size: 15px; color: var(--dim); }
+  #score b { color: var(--ink); font-size: 20px; font-variant-numeric: tabular-nums; margin-left: 6px; }
+  #ctl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  @media (min-width: 600px) { #nums { grid-template-columns: repeat(15, 1fr); } }
+  @media (orientation: landscape) and (max-height: 620px) {
+    #app { grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr) minmax(280px, 340px); column-gap: 20px;
+      grid-template-areas: "board head" "board nums" "board msg" "board foot"; }
+    #nums { grid-template-columns: repeat(8, 1fr); } #nums button { min-height: 34px; }
+  }
+
+  /* 無声映画の字幕カード */
+  #card { position: fixed; inset: 0; background: rgba(8,7,6,.82); display: grid; place-items: center; padding: 20px; animation: fade .35s; }
+  #card > div { width: min(420px, 100%); background: #0d0c0b; padding: 32px 24px 24px; text-align: center; border: 1px solid var(--ink); outline: 1px solid var(--dim); outline-offset: -8px; }
+  #card h2 { margin: 0 0 10px; font-size: 34px; letter-spacing: .12em; }
+  #card p { margin: 0 0 22px; line-height: 1.7; }
+  #card .row { display: flex; gap: 10px; justify-content: center; }
+  #next { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  @keyframes fade { from { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { #card { animation: none; } }
+</style>
+</head>
+<body>
+<div id="app">
+  <header><h1>Cog Escape</h1><button id="snd" aria-pressed="true">音 入</button></header>
+  <nav id="nums" aria-label="面を選ぶ"></nav>
+  <div id="stage"><canvas id="cv" tabindex="0" aria-label="歯車の盤。上下キーで歯車を選び、左右キーで回す"></canvas></div>
+  <p id="msg" aria-live="polite"></p>
+  <footer>
+    <div id="score"><span>手数<b id="mv">0</b></span><span>最短<b id="par">0</b></span><span>自己記録<b id="rec">–</b></span></div>
+    <div id="ctl"><button id="undo">一手戻す</button><button id="reset">最初から</button><button id="hint">ヒント</button></div>
+  </footer>
+</div>
+<div id="card" role="dialog" aria-modal="true" aria-labelledby="ct" hidden><div>
+  <h2 id="ct"></h2><p id="cp"></p>
+  <div class="row"><button id="again">もう一度</button><button id="next">次の面へ</button></div>
+</div></div>
+
+<script>
+/*<CORE>*/
+/* 盤のルール（ゲーム本体と面の生成の両方で使う。build.js が index.html に埋め込む）
+   歯車 g = {x,y,r,k}  x,y = 中心（マス目の交点） r = 半径 1|2  k = 3（パックマン形）|2（半円）
+   向き d = 0..3。四半分は 0=右上 1=右下 2=左下 3=左上（時計回り）。向き d の歯車は d, d+1,(d+2) を占める
+   円どうしが同じマスに入ると必ず重なるので、マスの取り合いだけで正確に判定できる */
+const Core = (() => {
+  const Q = [[1, -1], [1, 1], [-1, 1], [-1, -1]];
+  function prepare(lv) {
+    const { w, h } = lv;
+    // quad[i][q] = 歯車 i の四半分 q のマス。同じ添字どうしは 90 度回すと重なる
+    const quad = lv.g.map(g => Q.map((_, q) => {
+      const out = [];
+      for (let a = 0; a < g.r; a++) for (let b = 0; b < g.r; b++) {
+        let u = a + .5, v = -(b + .5);
+        for (let n = 0; n < q; n++) [u, v] = [-v, u];
+        out.push(Math.floor(g.y + v) * w + Math.floor(g.x + u));
+      }
+      return out;
+    }));
+    return { ...lv, quad, n: lv.g.length, size: w * h };
+  }
+  function occupancy(P, rot) {
+    const o = new Int8Array(P.size).fill(-1);
+    for (let i = 0; i < P.n; i++) for (let k = 0; k < P.g[i].k; k++)
+      for (const c of P.quad[i][(rot[i] + k) & 3]) { if (o[c] >= 0) return null; o[c] = i; }
+    return o;
+  }
+  // 歯車 i を dir（1=時計回り, -1=反時計回り）に 90 度。動けなければ {ok:false, by}
+  function turn(P, st, i, dir, occ) {
+    const o = occ || occupancy(P, st.rot), k = P.g[i].k, d = st.rot[i];
+    const from = dir > 0 ? (d + k) & 3 : (d + 3) & 3, to = (from + dir + 4) & 3;
+    const A = P.quad[i][from], B = P.quad[i][to];
+    for (const c of A) if (o[c] >= 0) return { ok: false, by: o[c] };
+    let moved = null, balls = st.balls;
+    for (let b = 0; b < balls.length; b++) {
+      const j = A.indexOf(balls[b]);
+      if (j < 0) continue;
+      const c = B[j];
+      if ((o[c] >= 0 && o[c] !== i) || st.balls.includes(c)) return { ok: false, by: o[c] >= 0 ? o[c] : -1, ball: b };
+      if (!moved) { moved = []; balls = balls.slice(); }
+      balls[b] = c; moved.push(b);
+    }
+    const rot = st.rot.slice(); rot[i] = (d + dir + 4) & 3;
+    return { ok: true, st: { rot, balls }, moved: moved || [] };
+  }
+  const solved = (P, balls) => balls[0] === P.exit;
+  function key(P, st) {
+    let v = 0;
+    for (const r of st.rot) v = v * 4 + r;
+    const b = st.balls.length > 1 ? st.balls.slice().sort((a, c) => a - c) : st.balls;
+    for (const c of b) v = v * 64 + c;
+    return v;
+  }
+  // 最短手順 [[歯車, 向き], ...]。解けなければ null
+  function solve(P, start, cap = 400000) {
+    if (solved(P, start.balls)) return [];
+    const seen = new Set([key(P, start)]), q = [{ st: start, p: -1 }];
+    for (let s = 0; s < q.length && q.length < cap; s++) {
+      const o = occupancy(P, q[s].st.rot);
+      for (let i = 0; i < P.n; i++) for (const dir of [1, -1]) {
+        const t = turn(P, q[s].st, i, dir, o);
+        if (!t.ok) continue;
+        const k = key(P, t.st);
+        if (seen.has(k)) continue;
+        seen.add(k); q.push({ st: t.st, p: s, m: [i, dir] });
+        if (solved(P, t.st.balls)) {
+          const path = [];
+          for (let e = q.length - 1; e > 0; e = q[e].p) path.unshift(q[e].m);
+          return path;
+        }
+      }
+    }
+    return null;
+  }
+  return { Q, prepare, occupancy, turn, solved, key, solve };
+})();
+/*</CORE>*/
+/*<LEVELS>*/
+const LEVELS = [
+{"w":3,"h":3,"g":[{"x":1,"y":1,"r":1,"k":3},{"x":2,"y":2,"r":1,"k":3}],"rot":[0,0],"balls":[0],"exit":8,"par":4},
+{"w":4,"h":4,"g":[{"x":2,"y":2,"r":1,"k":3},{"x":3,"y":1,"r":1,"k":2},{"x":3,"y":3,"r":1,"k":3}],"rot":[2,0,2],"balls":[2],"exit":7,"par":5},
+{"w":4,"h":4,"g":[{"x":2,"y":1,"r":1,"k":3},{"x":1,"y":2,"r":1,"k":3},{"x":3,"y":2,"r":1,"k":2}],"rot":[3,3,0],"balls":[10],"exit":2,"par":5},
+{"w":5,"h":5,"g":[{"x":4,"y":2,"r":1,"k":3},{"x":2,"y":4,"r":1,"k":3},{"x":2,"y":2,"r":1,"k":2},{"x":3,"y":3,"r":1,"k":3}],"rot":[3,3,3,3],"balls":[11],"exit":14,"par":6},
+{"w":5,"h":5,"g":[{"x":4,"y":3,"r":1,"k":3},{"x":3,"y":2,"r":1,"k":2},{"x":4,"y":1,"r":1,"k":2}],"rot":[2,3,3],"balls":[9],"exit":14,"par":6},
+{"w":5,"h":5,"g":[{"x":3,"y":3,"r":1,"k":2},{"x":1,"y":3,"r":1,"k":3},{"x":4,"y":2,"r":1,"k":2},{"x":2,"y":2,"r":1,"k":2},{"x":3,"y":1,"r":1,"k":3}],"rot":[2,3,1,3,3],"balls":[18],"exit":2,"par":8},
+{"w":6,"h":6,"g":[{"x":1,"y":1,"r":1,"k":3},{"x":3,"y":3,"r":2,"k":2},{"x":1,"y":5,"r":1,"k":2},{"x":5,"y":1,"r":1,"k":2}],"rot":[0,1,1,2],"balls":[24],"exit":6,"par":7},
+{"w":6,"h":6,"g":[{"x":3,"y":4,"r":2,"k":3},{"x":4,"y":1,"r":1,"k":2},{"x":5,"y":2,"r":1,"k":2},{"x":1,"y":1,"r":1,"k":2},{"x":2,"y":2,"r":1,"k":2}],"rot":[0,3,3,1,1],"balls":[9],"exit":34,"par":8},
+{"w":5,"h":5,"g":[{"x":3,"y":2,"r":2,"k":3},{"x":1,"y":1,"r":1,"k":2},{"x":1,"y":3,"r":1,"k":2}],"rot":[0,0,2],"balls":[2],"exit":3,"par":9},
+{"w":6,"h":7,"g":[{"x":4,"y":2,"r":2,"k":2},{"x":2,"y":5,"r":2,"k":2},{"x":2,"y":1,"r":1,"k":2},{"x":4,"y":6,"r":1,"k":2},{"x":5,"y":5,"r":1,"k":3}],"rot":[1,2,0,2,1],"balls":[4],"exit":35,"par":11},
+{"w":5,"h":5,"g":[{"x":3,"y":2,"r":2,"k":2},{"x":1,"y":4,"r":1,"k":3},{"x":4,"y":4,"r":1,"k":2},{"x":1,"y":1,"r":1,"k":2}],"rot":[3,3,3,2],"balls":[14],"exit":24,"par":12},
+{"w":6,"h":6,"g":[{"x":4,"y":3,"r":2,"k":3},{"x":1,"y":4,"r":1,"k":3},{"x":2,"y":1,"r":1,"k":2},{"x":1,"y":2,"r":1,"k":2},{"x":2,"y":5,"r":1,"k":2}],"rot":[3,0,2,2,0],"balls":[13],"exit":18,"par":11},
+{"w":6,"h":7,"g":[{"x":4,"y":4,"r":2,"k":3},{"x":2,"y":2,"r":1,"k":2},{"x":2,"y":5,"r":1,"k":2},{"x":5,"y":2,"r":1,"k":2},{"x":3,"y":1,"r":1,"k":2},{"x":1,"y":3,"r":1,"k":3}],"rot":[1,3,2,1,3,3],"balls":[23],"exit":2,"par":13},
+{"w":6,"h":7,"g":[{"x":3,"y":2,"r":2,"k":2},{"x":3,"y":5,"r":2,"k":2},{"x":5,"y":4,"r":1,"k":3},{"x":1,"y":3,"r":1,"k":3},{"x":1,"y":1,"r":1,"k":2}],"rot":[0,1,0,0,0],"balls":[25],"exit":23,"par":13},
+{"w":6,"h":6,"g":[{"x":2,"y":4,"r":2,"k":2},{"x":4,"y":2,"r":2,"k":2},{"x":5,"y":4,"r":1,"k":3},{"x":4,"y":5,"r":1,"k":2}],"rot":[3,3,1,2],"balls":[25],"exit":34,"par":15},
+{"w":6,"h":6,"g":[{"x":4,"y":3,"r":2,"k":2},{"x":2,"y":2,"r":1,"k":2},{"x":3,"y":1,"r":1,"k":2},{"x":1,"y":5,"r":1,"k":3},{"x":2,"y":4,"r":1,"k":2}],"rot":[0,1,1,3,0],"balls":[27],"exit":30,"par":16},
+{"w":6,"h":7,"g":[{"x":2,"y":2,"r":2,"k":3},{"x":4,"y":4,"r":2,"k":2},{"x":1,"y":6,"r":1,"k":3},{"x":2,"y":5,"r":1,"k":2},{"x":3,"y":6,"r":1,"k":2}],"rot":[0,0,3,0,0],"balls":[1],"exit":6,"par":16},
+{"w":6,"h":7,"g":[{"x":4,"y":4,"r":2,"k":2},{"x":2,"y":3,"r":1,"k":2},{"x":2,"y":6,"r":1,"k":3},{"x":2,"y":1,"r":1,"k":2},{"x":1,"y":2,"r":1,"k":2},{"x":5,"y":6,"r":1,"k":2}],"rot":[3,2,3,3,3,3],"balls":[8],"exit":23,"par":15},
+{"w":6,"h":7,"g":[{"x":2,"y":5,"r":2,"k":3},{"x":4,"y":3,"r":2,"k":2},{"x":1,"y":2,"r":1,"k":2},{"x":5,"y":5,"r":1,"k":2},{"x":2,"y":1,"r":1,"k":2}],"rot":[3,3,1,3,2],"balls":[6],"exit":24,"par":15},
+{"w":6,"h":6,"g":[{"x":2,"y":2,"r":1,"k":2},{"x":4,"y":3,"r":2,"k":2},{"x":1,"y":1,"r":1,"k":3},{"x":2,"y":5,"r":1,"k":2},{"x":5,"y":5,"r":1,"k":2}],"rot":[0,0,0,3,1],"balls":[9],"exit":0,"par":15},
+{"w":6,"h":6,"g":[{"x":2,"y":5,"r":1,"k":2},{"x":2,"y":2,"r":2,"k":2},{"x":4,"y":3,"r":2,"k":2},{"x":1,"y":4,"r":1,"k":2}],"rot":[3,0,0,3],"balls":[27],"exit":0,"par":20},
+{"w":6,"h":6,"g":[{"x":4,"y":2,"r":2,"k":2},{"x":2,"y":4,"r":2,"k":2},{"x":4,"y":5,"r":1,"k":2},{"x":5,"y":4,"r":1,"k":2}],"rot":[0,3,2,1],"balls":[25],"exit":30,"par":18},
+{"w":6,"h":7,"g":[{"x":2,"y":5,"r":2,"k":2},{"x":2,"y":2,"r":2,"k":2},{"x":4,"y":3,"r":1,"k":2},{"x":5,"y":2,"r":1,"k":2},{"x":5,"y":5,"r":1,"k":2},{"x":4,"y":6,"r":1,"k":2}],"rot":[2,3,2,2,2,2],"balls":[38],"exit":37,"par":17},
+{"w":6,"h":6,"g":[{"x":4,"y":2,"r":2,"k":2},{"x":2,"y":4,"r":2,"k":2},{"x":4,"y":5,"r":1,"k":2},{"x":1,"y":2,"r":1,"k":2},{"x":2,"y":1,"r":1,"k":3}],"rot":[1,2,2,3,3],"balls":[5],"exit":3,"par":19},
+{"w":6,"h":7,"g":[{"x":2,"y":3,"r":2,"k":2},{"x":4,"y":5,"r":2,"k":2},{"x":5,"y":3,"r":1,"k":2},{"x":4,"y":2,"r":1,"k":2},{"x":1,"y":1,"r":1,"k":2}],"rot":[1,0,3,2,1],"balls":[13],"exit":6,"par":19},
+{"w":6,"h":6,"g":[{"x":4,"y":4,"r":2,"k":2},{"x":3,"y":2,"r":2,"k":2},{"x":1,"y":4,"r":1,"k":2},{"x":2,"y":5,"r":1,"k":2},{"x":1,"y":1,"r":1,"k":2}],"rot":[1,1,2,2,0],"balls":[17],"exit":29,"par":22},
+{"w":6,"h":6,"g":[{"x":4,"y":3,"r":2,"k":2},{"x":1,"y":4,"r":1,"k":2},{"x":2,"y":2,"r":2,"k":2},{"x":5,"y":1,"r":1,"k":2},{"x":2,"y":5,"r":1,"k":2}],"rot":[0,3,0,3,3],"balls":[27],"exit":0,"par":20},
+{"w":6,"h":7,"g":[{"x":3,"y":2,"r":2,"k":2},{"x":2,"y":4,"r":2,"k":2},{"x":4,"y":5,"r":1,"k":2},{"x":5,"y":4,"r":1,"k":2},{"x":5,"y":6,"r":1,"k":2}],"rot":[3,3,2,2,2],"balls":[16],"exit":12,"par":21},
+{"w":6,"h":7,"g":[{"x":2,"y":3,"r":2,"k":2},{"x":5,"y":2,"r":1,"k":2},{"x":2,"y":6,"r":1,"k":2},{"x":4,"y":5,"r":2,"k":2},{"x":1,"y":5,"r":1,"k":2},{"x":4,"y":1,"r":1,"k":2}],"rot":[0,3,2,1,3,3],"balls":[13],"exit":11,"par":22},
+{"w":6,"h":6,"g":[{"x":4,"y":2,"r":2,"k":2},{"x":2,"y":4,"r":2,"k":2},{"x":4,"y":5,"r":1,"k":2},{"x":1,"y":2,"r":1,"k":2},{"x":2,"y":1,"r":1,"k":2}],"rot":[3,0,0,1,2],"balls":[25],"exit":11,"par":27}
+];
+/*</LEVELS>*/
+
+const $ = id => document.getElementById(id), TAU = Math.PI * 2, HALF = Math.PI / 2;
+const cv = $('cv'), cx = cv.getContext('2d');
+const BALL = .36, PAD = .9, RIM = .5;          // マスを 1 とした長さ。PAD = 盤の外の余白、RIM = 枠の太さ
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const save = (() => { try { return JSON.parse(localStorage.getItem('cog-escape')) || {}; } catch { return {}; } })();
+save.best = save.best || {};
+const store = () => { try { localStorage.setItem('cog-escape', JSON.stringify(save)); } catch {} };
+
+// 自己記録は面の中身で覚える（面を並べ替えたり足したりしても、記録がずれない）
+const idOf = l => [l.w, l.h, ...l.g.map(o => [o.x, o.y, o.r, o.k].join('')), l.rot.join(''), l.balls.join('.'), l.exit].join('-');
+let num = 0;
+let P, st, moves, past, motion, queue, over, outro, hint, sel, flash, rest, side, S = 50, plate, gears;
+
+/* ---------- 面 ---------- */
+function load(n) {
+  num = Math.max(0, Math.min(n, LEVELS.length - 1));
+  save.now = num; store();
+  const lv = LEVELS[num];
+  P = Core.prepare(lv);
+  st = { rot: lv.rot.slice(), balls: lv.balls.slice() };
+  moves = 0; past = []; motion = null; queue = []; over = false; outro = null; hint = null; sel = -1; flash = null; drag = null;
+  rest = Array.from({ length: P.size }, (_, c) => restPos(c));
+  const x = P.exit % P.w, y = P.exit / P.w | 0;
+  side = x === P.w - 1 ? [1, 0] : x === 0 ? [-1, 0] : y === 0 ? [0, -1] : [0, 1];
+  gears = P.g.map(gearPath);
+  $('card').hidden = true;
+  say(num ? '' : '歯車をタップすると時計回りに90度。つまんで回すと逆にも回せます。赤い玉を出口へ運んでください。');
+  ui(); layout();
+}
+// 玉の置き場所：ふつうはマスの真ん中。円のふちに当たるマスでは軸の側へ寄せる
+function restPos(c) {
+  const x = c % P.w + .5, y = (c / P.w | 0) + .5;
+  const own = P.g.filter((g, i) => P.quad[i].some(q => q.includes(c)));
+  if (own.length !== 1) return [x, y];
+  const g = own[0], d = Math.hypot(x - g.x, y - g.y), m = Math.min(d, g.r - BALL - .03);
+  return [g.x + (x - g.x) * m / d, g.y + (y - g.y) * m / d];
+}
+function say(t) { $('msg').textContent = t; }
+function ui() {
+  const lv = LEVELS[num];
+  $('mv').textContent = moves; $('par').textContent = lv.par;
+  $('rec').textContent = save.best[idOf(lv)] || '–';
+  $('undo').disabled = $('reset').disabled = !past.length || over;
+  $('hint').disabled = over;
+  $('nums').replaceChildren(...LEVELS.map((l, i) => {
+    const b = document.createElement('button'), r = save.best[idOf(l)];
+    b.textContent = i + 1; b.className = r ? (r <= l.par ? 'done best' : 'done') : '';
+    b.setAttribute('aria-label', `${i + 1}面${r ? ' クリア済み' : ''}`);
+    b.setAttribute('aria-current', i === num);
+    b.onclick = () => load(i);
+    return b;
+  }));
+}
+
+/* ---------- 動き ----------
+   motion = {i, dir, t, ok, res, to, v}  t は 0..1（90 度ぶんの進み）。to があれば自動で進み、なければ指に付いていく */
+function begin(i, dir) {
+  const res = Core.turn(P, st, i, dir);
+  return { i, dir, t: 0, ok: res.ok, res, to: null };
+}
+function commit() {
+  const m = motion; motion = null;
+  past.push(st); st = m.res.st; moves++; hint = null; tick(P.g[m.i].r);
+  if (moves === 1) say('');
+  if (Core.solved(P, st.balls)) finish();
+  ui();
+}
+function refuse(m) {
+  if (m.told) return; m.told = true; clank();
+  flash = { by: m.res.by, at: performance.now() };
+}
+function tap(i, dir) {
+  if (over) return;
+  if (motion) { if (queue.length < 3) queue.push([i, dir]); return; }
+  motion = begin(i, dir);
+  if (motion.ok) motion.to = 1; else { refuse(motion); motion.bump = performance.now(); }
+  wake();
+}
+function finish() {
+  over = true; queue = []; drag = null; hint = null;
+  const k = idOf(LEVELS[num]), b = save.best[k];
+  if (!b || moves < b) save.best[k] = moves;
+  store();
+  outro = { at: performance.now() }; fanfare(); wake();
+}
+function showCard() {
+  const par = LEVELS[num].par, last = num === LEVELS.length - 1;
+  $('ct').textContent = last ? '全面脱出' : '脱出';
+  $('cp').textContent = moves <= par ? `${moves}手。これが最短です。` : `${moves}手でクリア。最短は${par}手。`;
+  $('next').textContent = last ? '1面へ' : '次の面へ';
+  $('card').hidden = false; $('next').focus({ preventScroll: true });
+}
+let raf = 0, prev = 0;
+function wake() { if (!raf) { prev = performance.now(); raf = requestAnimationFrame(frame); } }
+function frame(now) {
+  raf = 0; const dt = Math.min(120, now - prev); prev = now;
+  let busy = false;
+  if (motion && motion.bump) {
+    if (now - motion.bump > 220) motion = null; else { motion.t = .06 * Math.sin((now - motion.bump) / 220 * Math.PI); busy = true; }
+  } else if (motion && motion.to !== null) {
+    const v = dt / (calm.matches ? 60 : P.g[motion.i].r > 1 ? 240 : 180);
+    motion.t += Math.sign(motion.to - motion.t) * v; busy = true;
+    if (motion.to ? motion.t >= 1 : motion.t <= 0) { if (motion.to) commit(); else motion = null; }
+  }
+  if (!motion && queue.length && !over) { tap(...queue.shift()); busy = true; }
+  if (flash) { if (now - flash.at > 350) flash = null; busy = true; }
+  if (outro) { if (now - outro.at > 900) { if (!outro.done) { outro.done = true; showCard(); } } else busy = true; }
+  draw(now);
+  if (busy) { if (!raf) raf = requestAnimationFrame(frame); prev = now; }
+}
+
+/* ---------- 描画 ---------- */
+function gearPath(g) {
+  // 向き 0（右上の四半分から時計回り）で、軸を原点にした形
+  const p = new Path2D(), e = .04, R = g.r - .035, root = R - .13, sweep = g.k * HALF, n = g.k * (g.r > 1 ? 6 : 3), a0 = -HALF;
+  const pt = (r, a) => [r * Math.cos(a), r * Math.sin(a)];
+  const ex = Math.asin(e / root), step = sweep / n;
+  // まっすぐな辺は e だけ内側へ寄せて、隣の歯車とこすれて見えないようにする
+  p.moveTo(...(g.k === 3 ? [-e, -e] : [e, 0]));
+  p.lineTo(...pt(root, a0 + ex));
+  for (let i = 0; i < n; i++) {
+    const a = a0 + i * step;
+    for (const [r, f] of [[root, .2], [R, .32], [R, .68], [root, .8]]) p.lineTo(...pt(r, a + step * f));
+  }
+  p.lineTo(...pt(root, a0 + sweep - ex)); p.closePath();
+  // 肉抜きの穴
+  for (let q = 0; q < g.k; q++) {
+    const mid = a0 + (q + .5) * HALF, r1 = g.r > 1 ? .62 : .4, r2 = g.r > 1 ? 1.45 : .68, w = g.r > 1 ? .5 : .36;
+    p.moveTo(...pt(r1, mid - w)); p.arc(0, 0, r1, mid - w, mid + w); p.arc(0, 0, r2, mid + w, mid - w, true); p.closePath();
+  }
+  return p;
+}
+const X = x => (x + PAD) * S, Y = y => (y + PAD) * S;
+function layout() {
+  const box = $('stage').getBoundingClientRect();
+  S = Math.max(20, Math.min(box.width / (P.w + PAD * 2), box.height / (P.h + PAD * 2), 92));
+  const w = S * (P.w + PAD * 2), h = S * (P.h + PAD * 2), d = Math.min(3, devicePixelRatio || 1);
+  cv.style.width = w + 'px'; cv.style.height = h + 'px'; cv.width = Math.round(w * d); cv.height = Math.round(h * d);
+  plate = document.createElement('canvas'); plate.width = cv.width; plate.height = cv.height;
+  const c = plate.getContext('2d'); c.scale(d, d);
+  const gr = c.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#5b5750'); gr.addColorStop(.5, '#45423c'); gr.addColorStop(1, '#34312d');
+  c.shadowColor = '#000a'; c.shadowBlur = S * .3; c.shadowOffsetY = S * .1;
+  c.fillStyle = gr; c.beginPath(); c.roundRect(X(-RIM), Y(-RIM), S * (P.w + RIM * 2), S * (P.h + RIM * 2), S * .22); c.fill();
+  c.shadowColor = 'transparent'; c.strokeStyle = '#77726699'; c.lineWidth = 1; c.stroke();
+  // 円の穴と、出口の通路。先に明るいふちを描いてから中を塗る
+  const hole = grow => {
+    c.beginPath();
+    for (const g of P.g) { c.moveTo(X(g.x) + (g.r * S + grow), Y(g.y)); c.arc(X(g.x), Y(g.y), g.r * S + grow, 0, TAU); }
+    {
+      const x = P.exit % P.w + .5, y = (P.exit / P.w | 0) + .5, L = .5 + RIM + .02, W = .42;
+      const [dx, dy] = side, ax = x - Math.abs(dy) * W + Math.min(0, dx * L), ay = y - Math.abs(dx) * W + Math.min(0, dy * L);
+      c.rect(X(ax) - grow * Math.abs(dy), Y(ay) - grow * Math.abs(dx), (dx ? L : W * 2) * S + 2 * grow * Math.abs(dy), (dy ? L : W * 2) * S + 2 * grow * Math.abs(dx));
+    }
+  };
+  hole(Math.max(1.5, S * .035)); c.fillStyle = '#8b8577'; c.fill();
+  hole(0); c.fillStyle = '#100f0e'; c.fill();
+  for (const [x, y] of [[-.28, -.28], [P.w + .28, -.28], [-.28, P.h + .28], [P.w + .28, P.h + .28]]) {
+    c.beginPath(); c.arc(X(x), Y(y), S * .08, 0, TAU); c.fillStyle = '#8b8577'; c.fill();
+    c.beginPath(); c.moveTo(X(x - .05), Y(y - .05)); c.lineTo(X(x + .05), Y(y + .05)); c.strokeStyle = '#2b2925'; c.lineWidth = S * .025; c.stroke();
+  }
+  {   // 出口の矢印
+    const x = P.exit % P.w + .5 + side[0] * (.5 + RIM + .22), y = (P.exit / P.w | 0) + .5 + side[1] * (.5 + RIM + .22);
+    c.save(); c.translate(X(x), Y(y)); c.rotate(Math.atan2(side[1], side[0])); c.scale(S, S);
+    c.beginPath(); c.moveTo(-.12, -.22); c.lineTo(.14, 0); c.lineTo(-.12, .22); c.closePath(); c.fillStyle = '#ece7da'; c.fill(); c.restore();
+  }
+  draw(performance.now());
+}
+function ballPos(b, now) {
+  let [x, y] = rest[st.balls[b]];
+  if (motion && motion.ok && motion.res.moved.includes(b)) {
+    const g = P.g[motion.i], [x2, y2] = rest[motion.res.st.balls[b]], t = motion.t;
+    const r0 = Math.hypot(x - g.x, y - g.y), r1 = Math.hypot(x2 - g.x, y2 - g.y), a0 = Math.atan2(y - g.y, x - g.x);
+    let da = Math.atan2(y2 - g.y, x2 - g.x) - a0; da = Math.atan2(Math.sin(da), Math.cos(da));
+    // 途中は円からはみ出さないよう、軸の側へ寄る
+    const mid = Math.min((r0 + r1) / 2, g.r - BALL - .03), u = 4 * t * (1 - t), r = (r0 + (r1 - r0) * t) * (1 - u) + mid * u;
+    x = g.x + r * Math.cos(a0 + da * t); y = g.y + r * Math.sin(a0 + da * t);
+  }
+  if (outro) {
+    const t = Math.min(1, (now - outro.at) / 700), e = t * t * (3 - 2 * t);
+    x += side[0] * e * 2.2; y += side[1] * e * 2.2;
+  }
+  return [x, y];
+}
+function draw(now) {
+  const d = cv.width / (S * (P.w + PAD * 2));
+  cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, cv.width, cv.height); cx.drawImage(plate, 0, 0); cx.scale(d, d);
+  P.g.forEach((g, i) => {
+    const a = (st.rot[i] + (motion && motion.i === i ? motion.dir * motion.t : 0)) * HALF, x = X(g.x), y = Y(g.y), R = g.r * S;
+    const m = new DOMMatrix().translate(x, y).rotate(a * 180 / Math.PI).scale(S), p = new Path2D(); p.addPath(gears[i], m);
+    const gr = cx.createLinearGradient(x - R, y - R, x + R, y + R), hot = flash && flash.by === i;
+    const col = hot ? ['#fffdf6', '#f1ecdf', '#d6cfbf'] : g.r > 1 ? ['#bdb6a7', '#958f82', '#6f6a5f'] : ['#f0ebde', '#cfc9bb', '#a19b8d'];
+    col.forEach((c, n) => gr.addColorStop(n / 2, c));
+    cx.save(); cx.shadowColor = '#000c'; cx.shadowBlur = S * .1 * d; cx.shadowOffsetY = S * .05 * d; cx.fillStyle = gr; cx.fill(p, 'evenodd'); cx.restore();
+    cx.strokeStyle = '#fff5'; cx.lineWidth = 1; cx.stroke(p);
+    if (i === sel) { cx.strokeStyle = '#ece7da'; cx.lineWidth = 2; cx.setLineDash([5, 5]); cx.beginPath(); cx.arc(x, y, R, 0, TAU); cx.stroke(); cx.setLineDash([]); }
+    // 軸
+    cx.beginPath(); cx.arc(x, y, S * .17, 0, TAU); cx.fillStyle = '#2b2925'; cx.fill(); cx.strokeStyle = '#d8d2c4'; cx.lineWidth = S * .035; cx.stroke();
+    cx.beginPath(); cx.arc(x, y, S * .05, 0, TAU); cx.fillStyle = '#d8d2c4'; cx.fill();
+  });
+  st.balls.forEach((_, b) => {
+    const [bx, by] = ballPos(b, now), x = X(bx), y = Y(by), r = BALL * S;
+    const gr = cx.createRadialGradient(x - r * .35, y - r * .4, r * .1, x, y, r);
+    gr.addColorStop(0, '#ff8069'); gr.addColorStop(.35, '#e0301e'); gr.addColorStop(1, '#94150b');
+    cx.save(); cx.shadowColor = '#000a'; cx.shadowBlur = S * .08 * d; cx.shadowOffsetY = S * .04 * d;
+    cx.beginPath(); cx.arc(x, y, r, 0, TAU); cx.fillStyle = gr; cx.fill(); cx.restore();
+  });
+  if (hint) {   // 回す歯車と向きを矢印で示す
+    const g = P.g[hint[0]], s = hint[1], x = X(g.x), y = Y(g.y), R = g.r * S * .8, a0 = -HALF - s * .9, a1 = -HALF + s * .7;
+    const line = () => { cx.beginPath(); cx.arc(x, y, R, a0, a1, s < 0); cx.stroke(); };
+    const head = grow => { cx.save(); cx.translate(x + R * Math.cos(a1), y + R * Math.sin(a1)); cx.rotate(a1 + s * HALF);
+      cx.beginPath(); cx.moveTo(S * .3 + grow * 1.6, 0); cx.lineTo(-grow, -S * .2 - grow * 1.4); cx.lineTo(-grow, S * .2 + grow * 1.4); cx.closePath(); cx.fill(); cx.restore(); };
+    cx.strokeStyle = cx.fillStyle = '#100f0e'; cx.lineWidth = S * .13 + 6; line(); head(3);
+    cx.strokeStyle = cx.fillStyle = '#fffdf6'; cx.lineWidth = S * .13; line(); head(0);
+  }
+}
+
+/* ---------- 入力 ---------- */
+let drag = null;
+const local = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / S - PAD, (e.clientY - r.top) / S - PAD]; };
+function pick(x, y) {
+  if (x >= 0 && y >= 0 && x < P.w && y < P.h) { const o = Core.occupancy(P, st.rot)[(y | 0) * P.w + (x | 0)]; if (o >= 0) return o; }
+  let best = -1, bd = 1.05;
+  P.g.forEach((g, i) => { const d = Math.hypot(x - g.x, y - g.y) / g.r; if (d < bd) { bd = d; best = i; } });
+  return best;
+}
+cv.addEventListener('pointerdown', e => {
+  if (over || drag) return;
+  const [x, y] = local(e), i = pick(x, y);
+  sel = -1; if (i < 0) return;
+  drag = { id: e.pointerId, i, a: Math.atan2(y - P.g[i].y, x - P.g[i].x), sum: 0, x: e.clientX, y: e.clientY, live: false, dir: e.button === 2 || e.shiftKey ? -1 : 1 };
+  try { cv.setPointerCapture(e.pointerId); } catch {}
+});
+cv.addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const [x, y] = local(e), g = P.g[drag.i];
+  if (!drag.live) {
+    if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 9) return;
+    if (motion) return;                       // 前の動きが終わるまで待つ
+    drag.live = true; drag.a = Math.atan2(y - g.y, x - g.x);
+  }
+  const a = Math.atan2(y - g.y, x - g.x), da = Math.atan2(Math.sin(a - drag.a), Math.cos(a - drag.a));
+  drag.a = a;
+  if (Math.hypot(x - g.x, y - g.y) < .15) return;   // 軸のすぐそばでは向きが定まらない
+  drag.sum += da / HALF;
+  for (;;) {
+    const dir = Math.sign(drag.sum) || 1;
+    if (!motion || motion.dir !== dir) motion = begin(drag.i, dir);
+    if (!motion.ok) {
+      if (Math.abs(drag.sum) > .12) refuse(motion);
+      drag.sum = dir * Math.min(.3, Math.abs(drag.sum)); motion.t = Math.min(.05, Math.abs(drag.sum) * .3); break;
+    }
+    motion.t = Math.min(1, Math.abs(drag.sum));
+    if (motion.t < 1) break;
+    drag.sum -= dir; commit();
+    if (over) { drag = null; break; }
+  }
+  wake();
+});
+function drop(e, cancel) {
+  if (!drag || e.pointerId !== drag.id) return;
+  const g = drag; drag = null;
+  if (!g.live) { if (!cancel) tap(g.i, g.dir); return; }
+  if (motion) motion.to = !cancel && motion.ok && motion.t > .35 ? 1 : 0;
+  wake();
+}
+cv.addEventListener('pointerup', e => drop(e, false));
+cv.addEventListener('pointercancel', e => drop(e, true));
+cv.addEventListener('contextmenu', e => e.preventDefault());
+cv.addEventListener('keydown', e => {
+  const n = P.g.length;
+  if (e.key === 'ArrowDown') sel = (sel + 1) % n; else if (e.key === 'ArrowUp') sel = (sel + n - (sel < 0 ? 0 : 1)) % n;
+  else if (e.key === 'ArrowRight' && sel >= 0) tap(sel, 1); else if (e.key === 'ArrowLeft' && sel >= 0) tap(sel, -1); else return;
+  e.preventDefault(); wake();
+});
+addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || over) return; if (e.key === 'z') $('undo').click(); if (e.key === 'r') $('reset').click(); });
+
+const still = () => { motion = null; queue = []; drag = null; hint = null; };
+$('undo').onclick = () => { still(); if (!past.length) return; st = past.pop(); moves--; say(''); ui(); wake(); };
+$('reset').onclick = () => load(num);
+$('hint').onclick = () => {
+  still(); const path = Core.solve(P, st);
+  if (path) { hint = path[0]; say(`あと${path.length}手で解けます。`); } else say('ここからは解けません。一手ずつ戻してみてください。');
+  wake();
+};
+$('again').onclick = () => load(num);
+$('next').onclick = () => load((num + 1) % LEVELS.length);
+
+/* ---------- 音 ---------- */
+let ac;
+const sndUi = () => { $('snd').textContent = save.mute ? '音 切' : '音 入'; $('snd').setAttribute('aria-pressed', !save.mute); };
+$('snd').onclick = () => { save.mute = !save.mute; store(); sndUi(); tick(1); };
+function tone(f, at, len, vol, type = 'triangle', f2 = f) {
+  if (save.mute) return;
+  try {
+    ac = ac || new AudioContext(); if (ac.state === 'suspended') ac.resume();
+    const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + at;
+    o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f2, t + len);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + len);
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + len);
+  } catch {}
+}
+function tick(r) { const f = r > 1 ? 420 : 760; tone(f, 0, .05, .12, 'square', f * .5); tone(f * 1.5, .045, .04, .06, 'square', f * .7); }
+function clank() { tone(150, 0, .12, .2, 'sawtooth', 70); }
+function fanfare() { [523, 659, 784, 1047].forEach((f, i) => tone(f, .15 + i * .11, .3, .14)); }
+
+sndUi();
+new ResizeObserver(() => P && layout()).observe($('stage'));
+load(save.now || 0);
+</script>
+</body>
+</html>

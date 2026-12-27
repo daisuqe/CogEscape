@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cog Escape</title>
+<style>
+  /* yodaka はドット文字。1 ドット = 0.14em なので、文字の大きさは 7.143px の倍数にするとくっきりする */
+  @font-face { font-family: yodaka; src: url(data:font/woff2;base64,d09GMgABAAAAAAXEAAoAAAAAJrgAAAV2AAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAABmAAgTYKwliufgE2AiQDgwgLgUYABCAFgS4HIBtjG1FUCpYwvirgyZB5XtDq59WFGQH1peKpItCrYZ0u7BPn+Oan5uk7L/FAv9bel7tDxNJFRDyJNg+d0gmZoUSi1i2JoQRmr9Z2c988VEIhdBH53RdDTHLBQySJZdwxJTEHgPrdY/tFErHe868TnvkSHVAqeNlan+/3rZU2vWF6HsgotqKvp34tvL4JoSOW4flVvQezCatEyFNRJgqFROHjIhwL43OazTROu8cZyUUjYrxWNGGn1FvMPQGnmNscj9f+iFKK4UXJys2J7bD1DQgT9VaaKJelCT8IEN/jFSZAREKPJKDV2eun65BkU1ZsK9Zqd6+3ytKEaat2VHttuVilvOqw/67Xz1/Qg2msYpeAYD8aiyeSqVA4kzX9Hp9X09NGUFZKasGyoYh5gieCD+IOacw07xDQoXibBjU1DSoqahpVjPvnvecMW1d4vQ+DJlaagnvuCxpzDO7zoCyJnT4PXJunGG8UYSXwOKioPkci0ZcWMVDSOT2rmlzkf/oEzOWtptA8cM3a+lpFapFiQWNONS0MDkjTtSMF0kJ8MyV61LBNCZIBB5t5gGHmEhDsAFPbhgds2tDk6ByiCt3eADSs6DxwARElDobEEmDRhFzZnjzXC1R5zILA7CFMrUbYqTa1KdAPTUI895gngz8PViCZp+IEXDfmgHmB0QNjpCof4sCxBIIOdComLVccAOfYCRk1giC1TFEUCDNsSinxxLHjt1zQWRVgJdvHD6se/SK5TAuMUgVMVRXljp9UEiouZblhShIawCw6A2+eIDWJnj9c09T0RTzccZf86qAootuACyFAI9teEoayF6SCmfs0BzetFi5KcuCyquo52xBlppLnDtM61hlhRwwwqp3Q/gC87FdDksSYAiEesCUGfQxQ0ONFckqj12MpUnpU1223EB5T86eZ1cNnpZoKDHZGCChbpAa0sy4a5qM1DnGJmbEAF4RqAAyCZojc5sFLkwEQyDLKXOICftxtaAq2I9vB8WGfOl5bB7PeZ1u117Drbc8M0Gzo9kZ7JOSdMskeDc8SdXMMfXoGPRcA73v5pMFOeqBwR/6myqQ/Wg1bzb6momGbU71ke/RiO9CMpLHAooHRazIEHJDmAH/j0FveQm6FLpwfwBi2vKt4wXiUI8LmolNmur6ATNqM4SforGpz6bW3I792h/Eq86KNeIBMkmv3YjJ1JaKTqfoezdNVRJ4/f7MTnf0Mln8AngVelSqj6yxRTn1r7WuQjoJWM/cZoFVuWGs/7bhH67bfG9Lbn8ZgXunxSHP2YlklMYbKuVdUkaUz09mezanUniTW8yyFweeke5iizY4nazzlh6g6iqMC5u7Zu8wNrT5/3I3IRuaINn3PHB8YmOHEnHVYFakV8LZ5m16XLrRqPrTQvAdaMQ7sYuNeq8Ohn5oKvK1qQKeA03apdSrkdg9ffbiGvdUv1fOMyEufzh0+RGHdlcMg6zxD0xJHWskRXP/BHI3qOrCt8sYaKx7kVzSHtKtY5Wl141Z1tmkGyOOq4H/o2qvHlS+hm+sg13d1dZm14S/pXQGyYnry6d04wTdPKNSm4EHRydkyfohLeO5NIWLpOmnh9k6LpUAv1Mb/ikn8gWujDivdVpjyMtuyQofqsFv0u10Ogv64+P8395Xeppl/8fvxR284LCnSAwkNIf9L9I6tsw7TTyp7T7aLwhvGwx/qlmNElZQqxkC+Lvc81PQVPBTJBQdmXMg81NRSRCyOsJ1NTGs+TLN+9jkqIjHr1QzwTeu04anmW18QYeWbqk4YITcKWsCbojYtm5IeQ1Oze1NFn8l/XTVif9mv2G07V61PO/bIdtFlxqQ+flOF4+Pm57pnobqfuNtFtT7t2CNGCQAA) format('woff2'); }
+  :root { --ink: #15120e; --panel: #1f160f; --lit: #57432f; --text: #f3e6cb; --head: #f0ab4e; --go: #bb7524; }
+  * { box-sizing: border-box; touch-action: manipulation; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
+  body { background: #0d0906; color: var(--text);
+    font: 400 14.286px/1.4 yodaka, monospace; font-synthesis: none; -webkit-font-smoothing: none;
+    user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+  button { font: inherit; color: #1d1914; background: linear-gradient(#a58c6c, #75604a); border: 2px solid var(--ink); border-radius: 4px; cursor: pointer; min-height: 46px; padding: 0 14px;
+    box-shadow: inset 0 2px 0 #d6bd98, inset 0 -3px 0 #3d2f21; white-space: nowrap; }
+  @media (hover: hover) { button:not(:disabled):hover { background: linear-gradient(#d9a55a, #b97f34); box-shadow: inset 0 2px 0 #ecc88e, inset 0 -3px 0 #7a5019; } }
+  button:not(:disabled):active { transform: translateY(1px); box-shadow: inset 0 3px 0 #3d3126; }
+  button:focus-visible { outline: 2px solid var(--head); outline-offset: 2px; }
+  button:disabled { background: #21180f; color: #927d62; box-shadow: inset 0 2px 0 #33261a; cursor: default; }
+  #app { height: 100dvh; display: grid; gap: 10px; justify-items: center;
+    padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); grid-template-areas: "head" "board" "foot"; }
+  header { grid-area: head; width: 100%; max-width: 520px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+  h1 { margin: 0; font-size: 21.429px; line-height: 1.1; font-weight: 400; color: var(--head); text-shadow: 0 2px 0 var(--ink); }
+  @media (min-width: 480px) { h1 { font-size: 28.571px; } }
+  #nav { display: flex; gap: 6px; }
+  #nav button { width: 44px; padding: 0; font-size: 21.429px; }
+  #nav #cur { width: 74px; font-size: 14.286px; }
+  #nums { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 18px; }
+  #nums button { padding: 0; font-size: 21.429px; }
+  #nums button:not(.done) { background: #21180f; color: #cdb48e; box-shadow: inset 0 2px 0 #33261a; }
+  #nums button[aria-current=true][aria-current] { background: linear-gradient(#efac52, var(--go)); box-shadow: inset 0 2px 0 #ecc88e, inset 0 -3px 0 #7a5019; }
+  #stage { grid-area: board; width: 100%; height: 100%; position: relative; min-height: 0; }
+  canvas { position: absolute; inset: 0; margin: auto; touch-action: none; display: block; }
+  footer { grid-area: foot; width: 100%; max-width: 520px; display: grid; gap: 10px; }
+  #score { display: flex; justify-content: center; align-items: baseline; gap: 22px; }
+  #score b { font-size: 21.429px; font-weight: 400; margin-left: 8px; }
+  #ctl { display: grid; grid-template-columns: 1fr 1fr 72px; gap: 8px; }
+  #ctl button { padding: 0 4px; }
+  @media (orientation: landscape) and (max-height: 620px) {
+    #app { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) minmax(290px, 350px); column-gap: 20px; grid-template-areas: "board head" "board ." "board foot"; }
+  }
+  .veil { position: fixed; inset: 0; background: rgba(15,12,9,.62); display: grid; place-items: center; padding: 20px; }
+  .veil > div { width: min(380px, 100%); background: var(--panel); padding: 24px 20px; text-align: center; border: 2px solid var(--ink); border-radius: 6px; box-shadow: inset 0 2px 0 var(--lit), 0 10px 30px #000a; animation: pop .22s ease-out; }
+  .veil h2 { margin: 0 0 14px; font-size: 28.571px; line-height: 1.2; font-weight: 400; color: var(--head); }
+  #card p { margin: 0 0 20px; line-height: 1.6; }
+  #card .row { display: flex; gap: 10px; justify-content: center; }
+  #next { background: linear-gradient(#efac52, var(--go)); box-shadow: inset 0 2px 0 #e0b87c, inset 0 -3px 0 #6d4617; }
+  @keyframes pop { from { transform: translateY(14px); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .veil > div { animation: none; } button { transition: none; } }
+</style>
+</head>
+<body>
+<div id="app">
+  <header><h1>COG ESCAPE</h1><nav id="nav" aria-label="Stage"><button id="prev" aria-label="Previous stage">&lt;</button><button id="cur" aria-haspopup="dialog"></button><button id="fwd" aria-label="Next stage">&gt;</button></nav></header>
+  <div id="stage"><canvas id="cv" role="img" aria-label="Puzzle board"></canvas></div>
+  <footer>
+    <div id="score"><span>MOVES<b id="mv">0</b></span><span>PAR<b id="par">0</b></span><span>BEST<b id="rec">-</b></span></div>
+    <div id="ctl"><button id="undo">UNDO</button><button id="reset">RESET</button><button id="snd"></button></div>
+  </footer>
+</div>
+<div id="list" class="veil" role="dialog" aria-modal="true" aria-label="Select stage" hidden><div><h2>STAGES</h2><div id="nums"></div><button id="shut">CLOSE</button></div></div>
+<div id="card" class="veil" role="dialog" aria-modal="true" aria-labelledby="ct" hidden><div>
+  <h2 id="ct">ESCAPED!</h2><p id="cp"></p>
+  <div class="row"><button id="again">REPLAY</button><button id="next">NEXT</button></div>
+</div></div>
+
+<script>
+/*<CORE>*/
+/* 盤のルール（ゲーム本体と面の生成の両方で使う。build.js が index.html に埋め込む）
+   部屋  w×h の長方形。room = ['..##', ...] があれば、# のマスは部屋の外。exit = 出口のマス、dir = 出ていく方向（省けば外に面した側）
+   部品  {t:'b',w,h}      ブロック。スライドできる。位置 = 左上のマス
+         {t:'b',w:2,h:2,cut}  L 字のブロック。cut = 欠けた隅 0=右上 1=右下 2=左下 3=左上
+         {t:'g',r,k,pin}  歯車。r = 半径 1|2、k = 4（一周）|3（パックマン形）|2（半円）、pin = 軸が固定。位置 = 中心の交点
+         {t:'o'}          赤いロボット（1 マス）。スライドできる。かならず先頭の部品
+                          一周の歯車は回しても何も変わらないので、手に数えない。向きはいつも 0
+   状態  [x, y, d] の配列。d は歯車の向き 0..3。四半分は 0=右上 1=右下 2=左下 3=左上で、d から k 個ぶんを占める
+   回転は、90 度回した先に入れることと、途中で、歯車の円の内側にある部品に半マス以上めり込まないことが条件。
+   円の外側にある枠や部品に当たるのは、現実には無理でも無視する。
+   歯車の欠けた部分に入っている玉と小さい可動の歯車は、一緒に回る */
+const Core = (() => {
+  const DIR = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+  // マスの番号。部屋の外なら -1
+  const at = (P, x, y) => x < 0 || y < 0 || x >= P.w || y >= P.h || P.room && P.room[y][x] === '#' ? -1 : y * P.w + x;
+  function quad(P, g, x, y, q) {
+    const out = [];
+    for (let a = 0; a < g.r; a++) for (let b = 0; b < g.r; b++) {
+      let u = a + .5, v = -(b + .5);
+      for (let n = 0; n < q; n++) [u, v] = [-v, u];
+      const cx = Math.floor(x + u), cy = Math.floor(y + v);
+      out.push(at(P, cx, cy));
+    }
+    return out;
+  }
+  function prepare(lv) {
+    const P = { ...lv, n: lv.parts.length, memo: lv.parts.map(() => []) };
+    if (P.exit && P.dir === undefined) P.dir = [0, 2, 3, 1].find(d => at(P, P.exit[0] + DIR[d][0], P.exit[1] + DIR[d][1]) < 0);
+    return P;
+  }
+  const missing = (p, x, y) => p.cut !== undefined && x === (p.cut < 2 ? 1 : 0) && y === (p.cut === 1 || p.cut === 2 ? 1 : 0);
+  // 部品 i が状態 s のときに占めるマス。盤からはみ出すなら null
+  function cells(P, i, s) {
+    const m = P.memo[i], k = (s[1] * 16 + s[0]) * 4 + s[2];
+    if (s[0] < 0 || s[1] < 0) return null;
+    if (m[k] !== undefined) return m[k];
+    const p = P.parts[i], out = [];
+    if (p.t === 'g') for (let q = 0; q < p.k; q++) out.push(...quad(P, p, s[0], s[1], (s[2] + q) & 3));
+    else for (let y = 0; y < (p.h || 1); y++) for (let x = 0; x < (p.w || 1); x++)
+      if (!missing(p, x, y)) out.push(at(P, s[0] + x, s[1] + y));
+    return m[k] = out.includes(-1) ? null : out;
+  }
+  function occupancy(P, st) {
+    const o = new Int8Array(P.w * P.h).fill(-1);
+    for (let i = 0; i < P.n; i++) {
+      const cs = cells(P, i, st[i]);
+      if (!cs) return null;
+      for (const c of cs) { if (o[c] >= 0) return null; o[c] = i; }
+    }
+    return o;
+  }
+  // 入れないときは、じゃまをしている部品の番号の配列を返す（盤の外は -1）
+  function blockers(P, o, i, s) {
+    const cs = cells(P, i, s);
+    return cs ? [...new Set(cs.map(c => o[c]).filter(v => v >= 0 && v !== i))] : [-1];
+  }
+  const put = (st, i, s) => { const n = st.slice(); n[i] = s; return n; };
+  const canSlide = (P, i) => !P.parts[i].pin;
+  function step(P, st, i, d, o = occupancy(P, st)) {
+    if (!canSlide(P, i)) return { ok: false, by: [i] };
+    const s = [st[i][0] + DIR[d][0], st[i][1] + DIR[d][1], st[i][2]], by = blockers(P, o, i, s);
+    return by.length ? { ok: false, by } : { ok: true, st: put(st, i, s) };
+  }
+  // 歯車 i の欠けにすっぽり入っていて、一緒に回るもの：赤いロボットと、軸が固定でない、ひとまわり小さい歯車
+  function riders(P, st, i) {
+    const g = P.parts[i], [x, y, d] = st[i], gap = [], out = [];
+    for (let q = g.k; q < 4; q++) gap.push(...quad(P, g, x, y, (d + q) & 3));
+    P.parts.forEach((p, j) => {
+      if (j === i || !(p.t === 'o' || (p.t === 'g' && !p.pin && p.r < g.r))) return;
+      if (cells(P, j, st[j]).every(c => gap.includes(c))) out.push(j);
+    });
+    return out;
+  }
+  // 点 (x, y) が部品のどれだけ内側にあるか（負なら外）。s = [x, y, 向き（小数も可）]
+  function inside(p, s, x, y) {
+    if (p.t === 'b') {
+      let v = Math.min(x - s[0], s[0] + p.w - x, y - s[1], s[1] + p.h - y);
+      if (p.cut !== undefined) { const a = s[0] + (p.cut < 2 ? 1 : 0), b = s[1] + (p.cut === 1 || p.cut === 2 ? 1 : 0); v = Math.min(v, Math.max(a - x, x - a - 1, b - y, y - b - 1)); }
+      return v - .035;
+    }
+    if (p.t === 'o') return .4 - Math.hypot(x - s[0] - .5, y - s[1] - .5);
+    const dx = x - s[0], dy = y - s[1], a = s[2] * Math.PI / 2, c = Math.cos(a), n = Math.sin(a), u = dx * c + dy * n, v = dy * c - dx * n;   // 向き 0 に戻した座標
+    const cut = p.k === 4 ? p.r : p.k === 2 ? u : u > 0 || v > 0 ? Math.hypot(Math.max(u, 0), Math.max(v, 0)) : Math.max(u, v);   // 欠けの辺までの距離
+    return Math.min(p.r - .045 - Math.hypot(dx, dy), cut);
+  }
+  // 一緒に回る部品 j が、歯車 i のまわりを 90 度回る途中で、部品 m にいちばん深くめり込むところ
+  // deep = 重なった部分（歯車 i の円の内側だけ）に入る円の直径
+  const STEPS = 18, GRID = .06, LIMIT = .5;
+  function sweep(P, st, i, j, dir, m) {
+    const k = [i, st[i], j, st[j], dir, m, st[m]].join(), memo = P.swept || (P.swept = new Map());
+    if (memo.has(k)) return memo.get(k);
+    const p = P.parts[j], h = p.t === 'o' ? .5 : 0, R = p.t === 'o' ? .4 : p.r, [gx, gy] = st[i], u = st[j][0] + h - gx, v = st[j][1] + h - gy;
+    // 円で囲んで見積もっても上限に届かないなら、細かく調べない
+    const near = (X, Y) => {
+      const q = P.parts[m], [x, y] = st[m];
+      if (q.t !== 'b') return R + (q.t === 'o' ? .4 : q.r) - Math.hypot(X - x - (q.t === 'o' ? .5 : 0), Y - y - (q.t === 'o' ? .5 : 0));
+      return R - Math.hypot(Math.max(x - X, 0, X - x - q.w), Math.max(y - Y, 0, Y - y - q.h));
+    };
+    let best = { deep: 0 };
+    for (let t = 1; t < STEPS; t++) {
+      const a = dir * t / STEPS * Math.PI / 2, c = Math.cos(a), n = Math.sin(a), X = gx + u * c - v * n, Y = gy + u * n + v * c;
+      if (near(X, Y) < LIMIT) continue;
+      const s = [X - h, Y - h, st[j][2] + dir * t / STEPS];
+      for (let x = X - R; x <= X + R; x += GRID) for (let y = Y - R; y <= Y + R; y += GRID) {
+        const o = Math.min(P.parts[i].r - Math.hypot(x - gx, y - gy), inside(P.parts[m], st[m], x, y));
+        if (o * 2 <= best.deep) continue;
+        const d = 2 * Math.min(o, inside(p, s, x, y)); if (d > best.deep) best = { deep: d, t: t / STEPS, x, y, m };
+      }
+    }
+    memo.set(k, best); return best;
+  }
+  // 90 度回す。まず回し終わった形を見る：歯車と、一緒に回るものが、ほかの部品と重ならず盤に収まればよい
+  // 次に、一緒に回るものが途中で半マス以上めり込まないかを見る（歯車 i 自身は、自分の円の中しか通らないので調べなくてよい）
+  // だめなら by = じゃまな部品（-1 は盤の外）、hit = ぶつかる場所、t = どこまで回したところか（1 で 90 度）
+  function turn(P, st, i, dir, o = occupancy(P, st)) {
+    const [x, y, d] = st[i], ride = riders(P, st, i), n = st.slice(), by = new Set(), hit = [];
+    n[i] = [x, y, (d + dir + 4) & 3];
+    for (const j of ride) {
+      const h = P.parts[j].t === 'o' ? .5 : 0, u = st[j][0] + h - x, v = st[j][1] + h - y;
+      n[j] = [x - v * dir - h, y + u * dir - h, h || P.parts[j].k === 4 ? 0 : (st[j][2] + dir + 4) & 3];
+    }
+    for (const j of [i, ...ride]) {
+      const cs = cells(P, j, n[j]);
+      if (!cs) { by.add(-1); continue; }
+      for (const c of cs) if (o[c] >= 0 && o[c] !== i && !ride.includes(o[c])) { by.add(o[c]); hit.push([c % P.w + .5, (c / P.w | 0) + .5]); }
+    }
+    if (by.size) return { ok: false, by: [...by], hit, ride, t: 1 };
+    for (const j of ride) for (let m = 0; m < P.n; m++) {
+      if (m === i || ride.includes(m)) continue;
+      const w = sweep(P, st, i, j, dir, m);
+      if (w.deep >= LIMIT) return { ok: false, by: [m], hit: [[w.x, w.y]], ride, t: w.t };
+    }
+    return { ok: true, st: n, ride };
+  }
+  const solved = (P, st) => st[0][0] === P.exit[0] && st[0][1] === P.exit[1];
+  // 1 手 = 90 度の回転、または 1 つの部品を続けてずらすこと（何マスでも、途中で曲がってもよい）
+  function moves(P, st) {
+    const out = [], o = occupancy(P, st);
+    for (let i = 0; i < P.n; i++) {
+      if (P.parts[i].t === 'g' && P.parts[i].k < 4) for (const dir of [1, -1]) { const t = turn(P, st, i, dir, o); if (t.ok) out.push({ i, dir, st: t.st, ride: t.ride }); }
+      if (!canSlide(P, i)) continue;
+      const seen = new Set([st[i][1] * 16 + st[i][0]]), q = [{ s: st[i], path: [] }];
+      for (const e of q) for (let d = 0; d < 4; d++) {
+        const s = [e.s[0] + DIR[d][0], e.s[1] + DIR[d][1], e.s[2]], k = s[1] * 16 + s[0];
+        if (seen.has(k) || blockers(P, o, i, s).length) continue;
+        seen.add(k); const path = [...e.path, d]; q.push({ s, path }); out.push({ i, path, st: put(st, i, s) });
+      }
+    }
+    return out;
+  }
+  // 同じ種類の部品どうしは入れ替わっても同じ状態とみなす
+  function key(P, st) {
+    if (!P.kind) P.kind = P.parts.map(p => p.t === 'b' ? p.cut === undefined ? p.w * 4 + p.h : 20 + p.cut : p.t === 'g' ? 32 + p.r * 8 + p.k * 2 + (p.pin ? 1 : 0) : 0);
+    return st.map((s, i) => String.fromCharCode(P.kind[i] * 1024 + (s[1] * 16 + s[0]) * 4 + s[2])).sort().join('');
+  }
+  function solve(P, start, cap = 300000) {
+    if (solved(P, start)) return [];
+    const seen = new Set([key(P, start)]), q = [{ st: start, p: -1 }];
+    for (let s = 0; s < q.length && q.length < cap; s++) for (const m of moves(P, q[s].st)) {
+      const k = key(P, m.st);
+      if (seen.has(k)) continue;
+      seen.add(k); q.push({ st: m.st, p: s, m });
+      if (solved(P, m.st)) { const path = []; for (let e = q.length - 1; e > 0; e = q[e].p) path.unshift(q[e].m); return path; }
+    }
+    return null;
+  }
+  return { DIR, at, prepare, riders, cells, occupancy, step, turn, moves, solved, key, solve, canSlide };
+})();
+/*</CORE>*/
+/*<LEVELS>*/
+const LEVELS = [
+{"w":5,"h":4,"exit":[4,2],"dir":0,"room":["....#","....#",".....","....."],"parts":[{"t":"o"},{"t":"g","r":2,"k":3,"pin":true},{"t":"b","w":1,"h":1}],"st":[[0,0,0],[2,2,0],[4,2,0]],"par":4},
+{"w":5,"h":4,"exit":[3,2],"dir":3,"room":["...##","...##",".....","....."],"parts":[{"t":"o"},{"t":"g","r":1,"k":2,"pin":false},{"t":"b","w":1,"h":1},{"t":"b","w":2,"h":2,"cut":1},{"t":"b","w":1,"h":3},{"t":"b","w":2,"h":1}],"st":[[4,3,0],[1,3,0],[0,0,0],[0,1,0],[2,1,0],[3,2,0]],"par":6},
+{"w":5,"h":5,"exit":[4,2],"parts":[{"t":"o"},{"t":"g","r":2,"k":3,"pin":true},{"t":"g","r":1,"k":2,"pin":false},{"t":"b","w":3,"h":1},{"t":"b","w":1,"h":2},{"t":"b","w":2,"h":1}],"st":[[0,0,0],[3,2,2],[4,2,1],[0,4,0],[0,2,0],[3,3,0]],"par":7},
+{"w":5,"h":5,"exit":[0,2],"dir":2,"room":["##...","##...",".....",".....","...##"],"parts":[{"t":"o"},{"t":"g","r":1,"k":4,"pin":false},{"t":"b","w":2,"h":2,"cut":2},{"t":"b","w":2,"h":2},{"t":"b","w":1,"h":2},{"t":"b","w":1,"h":1}],"st":[[2,4,0],[3,2,0],[3,0,0],[0,2,0],[4,2,0],[2,0,0]],"par":7},
+{"w":5,"h":5,"exit":[1,0],"dir":2,"room":["#..#.",".....",".....","....#","#...#"],"parts":[{"t":"o"},{"t":"g","r":1,"k":3,"pin":true},{"t":"b","w":2,"h":2,"cut":2},{"t":"b","w":2,"h":1},{"t":"b","w":1,"h":2},{"t":"b","w":1,"h":2},{"t":"b","w":1,"h":2},{"t":"b","w":1,"h":1}],"st":[[4,0,0],[2,1,2],[1,2,0],[2,1,0],[4,1,0],[3,2,0],[0,2,0],[2,4,0]],"par":9},
+{"w":6,"h":4,"exit":[0,1],"dir":2,"room":["..##..","......","......","..##.."],"parts":[{"t":"o"},{"t":"g","r":1,"k":2,"pin":false},{"t":"g","r":1,"k":4,"pin":false},{"t":"b","w":1,"h":2},{"t":"b","w":1,"h":2},{"t":"b","w":1,"h":2},{"t":"b","w":2,"h":1},{"t":"b","w":1,"h":1}],"st":[[0,3,0],[2,3,2],[3,2,0],[5,0,0],[1,0,0],[0,0,0],[4,2,0],[4,1,0]],"par":10},
+{"w":6,"h":5,"exit":[0,1],"dir":2,"room":["....##","....##","......","......","##...."],"parts":[{"t":"o"},{"t":"g","r":2,"k":3,"pin":true},{"t":"g","r":1,"k":4,"pin":false},{"t":"b","w":2,"h":1},{"t":"b","w":1,"h":1}],"st":[[4,3,0],[2,2,0],[1,1,0],[2,4,0],[4,2,0]],"par":11},
+{"w":5,"h":5,"exit":[0,4],"dir":1,"room":[".....",".....","..#..",".....","....."],"parts":[{"t":"o"},{"t":"g","r":1,"k":4,"pin":false},{"t":"g","r":1,"k":2,"pin":false},{"t":"b","w":2,"h":2,"cut":0},{"t":"b","w":2,"h":2},{"t":"b","w":2,"h":1},{"t":"b","w":1,"h":2},{"t":"b","w":1,"h":2}],"st":[[3,0,0],[4,2,0],[3,1,2],[1,2,0],[3,3,0],[1,4,0],[0,3,0],[0,1,0]],"par":12},
+{"w":6,"h":5,"exit":[4,0],"dir":3,"room":["##....","##....","......","......","....##"],"parts":[{"t":"o"},{"t":"g","r":2,"k":3,"pin":true},{"t":"g","r":1,"k":2,"pin":false},{"t":"b","w":2,"h":2,"cut":1},{"t":"b","w":2,"h":1}],"st":[[0,3,0],[4,2,3],[1,2,1],[2,2,0],[0,4,0]],"par":13},
+{"w":6,"h":6,"exit":[5,1],"parts":[{"t":"o"},{"t":"g","r":2,"k":3,"pin":true},{"t":"g","r":2,"k":2,"pin":false},{"t":"g","r":1,"k":3,"pin":false},{"t":"b","w":2,"h":1},{"t":"b","w":2,"h":1},{"t":"b","w":3,"h":1}],"st":[[0,5,0],[4,4,0],[2,2,1],[5,1,3],[0,4,0],[3,1,0],[0,1,0]],"par":14},
+{"w":6,"h":5,"exit":[0,1],"dir":3,"room":["#....#","......","......","......","#....#"],"parts":[{"t":"o"},{"t":"g","r":1,"k":4,"pin":true},{"t":"g","r":1,"k":3,"pin":false},{"t":"g","r":1,"k":2,"pin":false},{"t":"b","w":2,"h":2},{"t":"b","w":2,"h":1},{"t":"b","w":1,"h":2},{"t":"b","w":1,"h":2},{"t":"b","w":2,"h":1}],"st":[[2,4,0],[2,1,0],[2,4,2],[2,3,3],[3,2,0],[3,4,0],[5,2,0],[0,2,0],[4,1,0]],"par":14},
+{"w":7,"h":5,"exit":[5,1],"dir":0,"room":["......#","......#",".......",".......","#......"],"parts":[{"t":"o"},{"t":"g","r":2,"k":4,"pin":true},{"t":"g","r":1,"k":3,"pin":false},{"t":"g","r":1,"k":4,"pin":false},{"t":"b","w":2,"h":1},{"t":"b","w":1,"h":1},{"t":"b","w":1,"h":1}],"st":[[1,4,0],[2,2,0],[5,2,3],[6,4,0],[2,4,0],[5,0,0],[4,4,0]],"par":15},
+{"w":7,"h":6,"exit":[5,5],"dir":1,"room":["....###","....###",".......",".......","###....","###...."],"parts":[{"t":"o"},{"t":"g","r":2,"k":3,"pin":true},{"t":"g","r":1,"k":3,"pin":false},{"t":"g","r":1,"k":4,"pin":false},{"t":"b","w":1,"h":2},{"t":"b","w":1,"h":2},{"t":"b","w":1,"h":2}],"st":[[0,0,0],[5,4,2],[6,5,3],[2,3,0],[1,0,0],[0,2,0],[3,0,0]],"par":16},
+{"w":6,"h":5,"exit":[1,4],"dir":1,"room":[".....#","......","......","......","#....."],"parts":[{"t":"o"},{"t":"g","r":2,"k":3,"pin":true},{"t":"g","r":1,"k":3,"pin":false},{"t":"b","w":2,"h":2,"cut":3},{"t":"b","w":1,"h":1},{"t":"b","w":1,"h":2},{"t":"b","w":2,"h":1}],"st":[[2,1,0],[4,3,0],[3,1,3],[0,1,0],[3,2,0],[1,3,0],[0,0,0]],"par":17},
+{"w":6,"h":6,"exit":[4,0],"dir":2,"room":["####..",".....#","......","......","......","#....."],"parts":[{"t":"o"},{"t":"g","r":2,"k":2,"pin":true},{"t":"g","r":1,"k":4,"pin":false},{"t":"g","r":1,"k":3,"pin":false},{"t":"b","w":1,"h":2},{"t":"b","w":1,"h":2},{"t":"b","w":1,"h":2},{"t":"b","w":1,"h":2},{"t":"b","w":1,"h":2}],"st":[[1,5,0],[2,3,2],[3,2,0],[3,4,2],[3,4,0],[4,4,0],[4,0,0],[5,4,0],[4,2,0]],"par":20},
+{"w":6,"h":6,"exit":[0,3],"dir":2,"room":["#....#","......","......","......","......","#....#"],"parts":[{"t":"o"},{"t":"g","r":2,"k":3,"pin":true},{"t":"g","r":2,"k":2,"pin":false},{"t":"b","w":1,"h":1},{"t":"b","w":2,"h":1},{"t":"b","w":2,"h":1},{"t":"b","w":1,"h":1}],"st":[[1,2,0],[4,3,3],[2,3,1],[4,5,0],[1,0,0],[1,5,0],[3,0,0]],"par":21},
+{"w":6,"h":6,"exit":[0,2],"parts":[{"t":"o"},{"t":"g","r":2,"k":3,"pin":true},{"t":"g","r":2,"k":2,"pin":false},{"t":"g","r":1,"k":3,"pin":false},{"t":"b","w":2,"h":2},{"t":"b","w":1,"h":2},{"t":"b","w":1,"h":2}],"st":[[3,4,0],[4,2,0],[2,2,3],[5,5,2],[0,4,0],[1,2,0],[2,4,0]],"par":24},
+{"w":7,"h":5,"exit":[0,1],"dir":2,"room":["......#",".......",".......",".......","#......"],"parts":[{"t":"o"},{"t":"g","r":2,"k":4,"pin":false},{"t":"g","r":1,"k":3,"pin":false},{"t":"b","w":2,"h":1},{"t":"b","w":1,"h":3},{"t":"b","w":1,"h":1},{"t":"b","w":1,"h":1}],"st":[[6,1,0],[4,2,0],[1,3,0],[0,0,0],[6,2,0],[0,1,0],[0,2,0]],"par":24},
+{"w":6,"h":6,"exit":[5,1],"dir":0,"room":["......","......","......","......","##....","##...."],"parts":[{"t":"o"},{"t":"g","r":2,"k":3,"pin":true},{"t":"g","r":2,"k":2,"pin":false},{"t":"g","r":1,"k":4,"pin":false},{"t":"b","w":2,"h":2,"cut":3}],"st":[[4,2,0],[2,2,1],[4,2,3],[5,5,0],[4,2,0]],"par":24},
+{"w":7,"h":6,"exit":[5,5],"dir":1,"room":[".....##",".......",".......",".......",".......","##....."],"parts":[{"t":"o"},{"t":"g","r":2,"k":3,"pin":true},{"t":"g","r":2,"k":2,"pin":true},{"t":"g","r":1,"k":4,"pin":false},{"t":"b","w":2,"h":1},{"t":"b","w":1,"h":2},{"t":"b","w":1,"h":2},{"t":"b","w":1,"h":2}],"st":[[2,2,0],[5,4,2],[2,2,2],[6,5,0],[4,1,0],[2,3,0],[2,0,0],[3,0,0]],"par":28},
+{"w":7,"h":6,"exit":[6,2],"dir":0,"room":["....#..",".......",".......",".......",".......","..#...."],"parts":[{"t":"o"},{"t":"g","r":2,"k":3,"pin":true},{"t":"g","r":2,"k":2,"pin":false},{"t":"g","r":1,"k":4,"pin":false},{"t":"g","r":1,"k":2,"pin":false},{"t":"b","w":1,"h":2},{"t":"b","w":1,"h":2},{"t":"b","w":2,"h":1},{"t":"b","w":2,"h":1},{"t":"b","w":1,"h":1}],"st":[[4,4,0],[2,2,2],[5,4,0],[3,4,0],[3,2,1],[4,1,0],[1,4,0],[5,1,0],[3,5,0],[4,3,0]],"par":31},
+{"w":7,"h":6,"exit":[2,1],"dir":3,"room":["###....",".......",".......",".......",".......","....###"],"parts":[{"t":"o"},{"t":"g","r":2,"k":3,"pin":true},{"t":"g","r":2,"k":2,"pin":true},{"t":"g","r":1,"k":3,"pin":false},{"t":"g","r":1,"k":4,"pin":false},{"t":"b","w":2,"h":1},{"t":"b","w":1,"h":1},{"t":"b","w":1,"h":1}],"st":[[2,2,0],[2,4,1],[5,2,0],[4,3,1],[4,1,0],[1,1,0],[2,3,0],[0,1,0]],"par":32},
+{"w":7,"h":6,"exit":[6,2],"dir":0,"room":["#.....#",".......",".......",".......",".......","#.....#"],"parts":[{"t":"o"},{"t":"g","r":2,"k":3,"pin":true},{"t":"g","r":2,"k":2,"pin":false},{"t":"g","r":1,"k":3,"pin":false},{"t":"b","w":2,"h":2,"cut":2},{"t":"b","w":1,"h":3},{"t":"b","w":1,"h":2},{"t":"b","w":1,"h":1}],"st":[[0,4,0],[4,2,3],[3,4,1],[1,3,1],[1,2,0],[6,1,0],[5,4,0],[1,1,0]],"par":35}
+];
+/*</LEVELS>*/
+
+const $ = id => document.getElementById(id), TAU = Math.PI * 2, HALF = Math.PI / 2;
+const cv = $('cv'), cx = cv.getContext('2d');
+const RIM = .2, INK = '#15120e', LW = .045;     // マスを 1 とした長さ。RIM = 枠の太さ、pad = 盤の外の余白（左, 上, 右, 下）
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const save = (() => { try { return JSON.parse(localStorage.getItem('cog-escape-3')) || {}; } catch { return {}; } })();
+save.best = save.best || {};
+const store = () => { try { localStorage.setItem('cog-escape-3', JSON.stringify(save)); } catch {} };
+const idOf = l => JSON.stringify([l.w, l.h, l.exit, l.parts, l.st, ...(l.room ? [l.room, l.dir] : [])]);   // 記録は面の中身で覚える
+
+let pad = [0, 0, 0, 0], num = 0, P, st, hist, over, outro, drag, vis, spin, shake, twirl, S = 50, side, gpath, looks, bits = [];
+
+/* ---------- 面 ---------- */
+function load(n) {
+  num = Math.max(0, Math.min(n, LEVELS.length - 1)); save.now = num; store();
+  const lv = LEVELS[num];
+  P = Core.prepare(lv); st = lv.st.map(s => s.slice());
+  hist = []; over = false; outro = drag = spin = next = null; shake = {}; twirl = {}; bits = []; walkCycle = walkAmount = 0;
+  vis = st.map(s => [s[0], s[1]]);
+  const [x, y] = P.exit;
+  side = Core.DIR[P.dir];
+  facing = 1; idleSince = performance.now();
+  pad = [[-1, 0], [0, -1], [1, 0], [0, 1]].map(d => d[0] === side[0] && d[1] === side[1] && !(x + d[0] >= 0 && y + d[1] >= 0 && x + d[0] < P.w && y + d[1] < P.h) ? 1.1 : .32);
+  looks = P.parts.map((p, i) => p.t === 'b' ? lookOf(i) : 0);
+  gpath = P.parts.map(p => p.t === 'g' ? gearPath(p) : null);
+  $('card').hidden = true; ui(); layout();
+}
+function ui() {
+  const lv = LEVELS[num];
+  $('mv').textContent = hist.length; $('par').textContent = lv.par; $('rec').textContent = save.best[idOf(lv)] || '-';
+  $('undo').disabled = $('reset').disabled = !hist.length || over;
+  $('cur').textContent = `${num + 1}/${LEVELS.length}`; $('cur').setAttribute('aria-label', `Stage ${num + 1} of ${LEVELS.length}. Select stage`);
+  $('prev').disabled = !num; $('fwd').disabled = num === LEVELS.length - 1;
+  $('nums').replaceChildren(...LEVELS.map((l, i) => {
+    const b = document.createElement('button'); b.textContent = i + 1; b.onclick = () => { $('list').hidden = true; load(i); }; b.className = save.best[idOf(l)] ? 'done' : '';
+    b.setAttribute('aria-label', `Stage ${i + 1}${save.best[idOf(l)] ? ', cleared' : ''}`); b.setAttribute('aria-current', i === num); return b;
+  }));
+}
+
+/* ---------- 手 ---------- */
+// hist の 1 つが 1 手。同じ部品を続けてずらしたら、まとめて 1 手に数える
+function record(before, i, slide) {
+  const last = hist[hist.length - 1];
+  if (slide && last && last.slide && last.i === i) { if (last.st[i][0] === st[i][0] && last.st[i][1] === st[i][1]) hist.pop(); }
+  else hist.push({ st: before, i, slide });
+  ui();
+  if (Core.solved(P, st)) finish();
+}
+function bump(by, i) {
+  const now = performance.now(); shake[i] = now; by.forEach(b => { if (b >= 0) shake[b] = now + 40; });
+  idleSince = now; snd.bonk();
+}
+function rotate(i, dir) {
+  if (over) return;
+  const t = Core.turn(P, st, i, dir), now = performance.now();
+  if (!t.ok) { spin = { i, dir, at: now, fail: true, hit: t.hit, ride: t.ride, stop: t.t }; bump(t.by, i); return; }
+  const before = st; st = t.st;
+  spin = { i, dir, at: now, ride: new Map(t.ride.map(j => [j, before[j]])) };   // 一緒に回る部品と、その元の位置
+  t.ride.forEach(j => vis[j] = [st[j][0], st[j][1]]); if (t.ride.includes(0)) { walkAmount = 0; facing = (facing + dir + 4) & 3; idleSince = now; }   // 運ばれたロボットは、歯車と一緒に向きも変わる
+  snd.turn(P.parts[i].r); record(before, i, false);
+}
+function finish() {
+  over = true; drag = null; facing = Core.DIR.findIndex(d => d[0] === side[0] && d[1] === side[1]); const k = idOf(LEVELS[num]);
+  if (!save.best[k] || hist.length < save.best[k]) save.best[k] = hist.length;
+  store(); ui(); outro = { at: performance.now() }; snd.win();
+}
+function showCard() {
+  const par = LEVELS[num].par, n = hist.length, last = num === LEVELS.length - 1;
+  $('cp').textContent = n <= par ? `${n} moves. Perfect!` : `Cleared in ${n} moves. Par is ${par}.`;
+  $('next').textContent = last ? 'STAGE 1' : 'NEXT'; $('card').hidden = false; $('next').focus({ preventScroll: true });
+}
+
+/* ---------- 入力 ---------- */
+const local = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / S - pad[0], (e.clientY - r.top) / S - pad[1]]; };
+function pick(x, y) {
+  if (x < 0 || y < 0 || x >= P.w || y >= P.h) return -1;
+  return Core.occupancy(P, st)[(y | 0) * P.w + (x | 0)];
+}
+// 押したところに、歯車の開いている部分が来る回し方 [向き, 回数]。欠けの真向かいを押したときだけ 2 回（180 度）で、近いほうの向きを先に試す
+function aim(g, s, x, y) {
+  const m = Math.atan2(y - s[1], x - s[0]) - (s[2] - 1 + g.k / 2) * HALF, a = Math.atan2(Math.sin(m), Math.cos(m));
+  return [a >= 0 ? -1 : 1, g.k === 3 && Math.abs(a) < HALF / 2 ? 2 : 1];
+}
+let next = null;                                  // 180 度回すときの、残り 1 回
+function goNext() { const n = next; next = null; if (n && n.st === st) rotate(n.i, n.dir); }
+function openAt(i, way) {
+  if (!way) { twirl[i] = performance.now(); snd.turn(P.parts[i].r); return; }
+  const [dir, n] = way;
+  if (n === 1) { rotate(i, dir); return; }
+  // 途中までしか回せないなら動かさず、引っかかるところを見せる
+  let fail = null;
+  for (const d of [dir, -dir]) {
+    const a = Core.turn(P, st, i, d), b = a.ok ? Core.turn(P, a.st, i, d) : null;
+    if (b && b.ok) { rotate(i, d); if (!over) next = { i, dir: d, st }; return; }
+    fail = fail || (a.ok ? { dir: d, hit: b.hit, ride: a.ride, stop: 1 + b.t, by: b.by } : { dir: d, hit: a.hit, ride: a.ride, stop: a.t, by: a.by });
+  }
+  spin = { i, at: performance.now(), fail: true, ...fail }; bump(fail.by, i);
+}
+cv.addEventListener('pointerdown', e => {
+  if (over || drag) return;
+  goNext(); if (over) return;
+  const [x, y] = local(e), i = pick(x, y); if (i < 0) return;
+  const g = P.parts[i];
+  drag = { id: e.pointerId, i, x, y, px: e.clientX, py: e.clientY, live: false, base: st, from: st[i], off: [0, 0], sum: 0, a: Math.atan2(y - st[i][1], x - st[i][0]), pin: g.pin, aim: g.t === 'g' && g.k < 4 ? aim(g, st[i], x, y) : null };
+  try { cv.setPointerCapture(e.pointerId); } catch {}
+});
+cv.addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const [x, y] = local(e), D = drag, i = D.i;
+  if (!D.live) { if (Math.hypot(e.clientX - D.px, e.clientY - D.py) < 8) return; D.live = true; if (!D.pin) snd.pick(); }
+  if (D.pin && P.parts[i].k === 4) return;
+  if (D.pin) {                                             // 固定の歯車は、つまんで回す
+    const a = Math.atan2(y - st[i][1], x - st[i][0]), da = Math.atan2(Math.sin(a - D.a), Math.cos(a - D.a)); D.a = a;
+    if (Math.hypot(x - st[i][0], y - st[i][1]) < .2) return;
+    D.sum += da / HALF;
+    if (Math.abs(D.sum) > .5) { const dir = Math.sign(D.sum); if (Core.turn(P, st, i, dir).ok) { D.sum -= dir; rotate(i, dir); } else { D.sum = 0; if (!D.told) rotate(i, dir); D.told = true; } }
+    return;
+  }
+  for (let n = 0; n < 40; n++) {                           // 指の位置まで 1 マスずつ進める
+    const dx = D.from[0] + x - D.x - st[i][0], dy = D.from[1] + y - D.y - st[i][1];
+    const opt = [[Math.abs(dx), dx > 0 ? 0 : 2], [Math.abs(dy), dy > 0 ? 1 : 3]].sort((a, b) => b[0] - a[0]);
+    const go = opt.find(o => o[0] > .5 && Core.step(P, st, i, o[1]).ok);
+    if (go) { if (i === 0) facing = go[1]; st = Core.step(P, st, i, go[1]).st; snd.step(); if (i === 0 && Core.solved(P, st)) { end(false); return; } continue; }
+    const [m, d] = opt[0], r = Core.step(P, st, i, d), v = r.ok ? Math.min(m, .5) : Math.min(m * .12, .07);
+    if (i === 0 && r.ok && m > .12 && st[i][0] === D.from[0] && st[i][1] === D.from[1]) facing = d;
+    D.off = [Core.DIR[d][0] * v, Core.DIR[d][1] * v];
+    if (!r.ok && m > .6 && D.wall !== d) { D.wall = d; bump(r.by, i); } else if (r.ok) D.wall = -1;
+    break;
+  }
+});
+function end(cancel) {
+  const D = drag; drag = null; if (!D) return;
+  if (!D.live || D.pin && P.parts[D.i].k === 4) { if (cancel) return; if (P.parts[D.i].t === 'g') openAt(D.i, D.aim); else { shake[D.i] = performance.now(); if (D.i === 0) idleSince = performance.now(); } return; }
+  if (!D.pin && (st[D.i][0] !== D.from[0] || st[D.i][1] !== D.from[1])) { snd.drop(); record(D.base, D.i, true); }
+}
+cv.addEventListener('pointerup', e => { if (drag && e.pointerId === drag.id) end(false); });
+cv.addEventListener('pointercancel', e => { if (drag && e.pointerId === drag.id) end(true); });
+cv.addEventListener('contextmenu', e => e.preventDefault());
+$('undo').onclick = () => { drag = spin = next = null; if (!hist.length || over) return; st = hist.pop().st; ui(); };
+$('reset').onclick = $('again').onclick = () => load(num);
+$('prev').onclick = () => load(num - 1); $('fwd').onclick = () => load(num + 1);
+$('cur').onclick = () => { $('list').hidden = false; $('nums').children[num].focus({ preventScroll: true }); };
+$('shut').onclick = () => { $('list').hidden = true; $('cur').focus(); };
+$('list').onclick = e => { if (e.target === $('list')) $('list').hidden = true; };
+addEventListener('keydown', e => { if (e.key === 'Escape') $('list').hidden = true; });
+$('next').onclick = () => load((num + 1) % LEVELS.length);
+
+/* ---------- 描画 ---------- */
+const COL = { crate: ['#8f6338', '#3f2915'], tank: ['#7a7144', '#2d2919'], bot: ['#70675c', '#25201a'], board: ['#957a5c', '#3a2c1f'], iron: ['#665747', '#1f1914'] };
+// 半径 r1〜r2 の扇形の穴。両わきは、角度 a, b の線から oa, ob だけ平行に離す。四すみは丸くして、スポークを内周・外周になめらかにつなぐ
+const fan = (to, r1, r2, a, b, oa, ob, f1, f2) => {
+  const pt = (r, a) => [r * Math.cos(a), r * Math.sin(a)], at = (r, o) => Math.asin(o / r), arc = (r, x, f, s, t) => to.arc(...pt(r, x), f, s, t);
+  const p1 = a + at(r2 - f2, oa + f2), p2 = b - at(r2 - f2, ob + f2), q2 = b - at(r1 + f1, ob + f1), q1 = a + at(r1 + f1, oa + f1);
+  to.moveTo(...pt(r2, (p1 + p2) / 2)); to.arc(0, 0, r2, (p1 + p2) / 2, p2);
+  arc(r2 - f2, p2, f2, p2, b + HALF); arc(r1 + f1, q2, f1, b + HALF, q2 + Math.PI);
+  to.arc(0, 0, r1, q2, q1, true);
+  arc(r1 + f1, q1, f1, q1 + Math.PI, a + HALF * 3); arc(r2 - f2, p1, f2, a - HALF, p1); to.arc(0, 0, r2, p1, (p1 + p2) / 2); to.closePath();
+};
+// 歯車の形。向き 0（右上の四半分から時計回り）で、軸を原点にする。欠けの 2 辺はちょうど 90 度で、縁までまっすぐ
+// line = 外形、body = 外形から窓（スポークの間）を抜いたもの、dish = 小さい歯車の皿状のくぼみ
+function gearPath(g) {
+  const big = g.r > 1, e = .035, R = g.r - .04, root = R - (big ? .23 : .17), sweep = g.k * HALF, n = g.k * (big ? 6 : 4), a0 = -HALF;
+  if (g.k === 4) return fullGear(g);
+  const pt = (r, a) => [r * Math.cos(a), r * Math.sin(a)], ex = Math.asin(e / R), c = big ? .27 : .19, ec = Math.asin(e / c), out = new Path2D();
+  // 固定の歯車は軸まで詰まった形。動かせる歯車は、中心を丸くくりぬく（軸がない）
+  out.moveTo(...(!g.pin ? pt(c, a0 + ec) : g.k === 3 ? [e, e] : [e, 0]));
+  // 両端は必ず幅のある歯にして、辺の先が細く尖らないようにする（top = 歯先の幅、end = 両端の歯先の幅、角は丸める）
+  const step = sweep / (n - .24), top = .34 * step, end = .55 * step, slope = .15 * step, z = big ? .07 : .055, a1 = a0 + sweep;
+  out.lineTo(...pt(R - z, a0 + Math.asin(e / (R - z)))); out.quadraticCurveTo(...pt(R, a0 + ex), ...pt(R, a0 + ex + z / R));
+  const mix = (p, q) => { const f = z / Math.hypot(q[0] - p[0], q[1] - p[1]); return [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f]; };   // p から q へ z だけ進んだ点
+  let a = a0 + end; out.arc(0, 0, R, a0 + ex + z / R, a - z / R);
+  for (let i = 1; i < n; i++) {
+    const b = a + step - top;                       // 次の歯先の始まり
+    const p = pt(R, a), q = pt(root, a + slope), u = pt(root, b - slope), v = pt(R, b);
+    out.quadraticCurveTo(...p, ...mix(p, q)); out.lineTo(...q); out.arc(0, 0, root, a + slope, b - slope); out.lineTo(...mix(v, u)); out.quadraticCurveTo(...v, ...pt(R, b + z / R));
+    a = i < n - 1 ? b + top : a1 - ex; out.arc(0, 0, R, b + z / R, a - z / R);
+  }
+  out.quadraticCurveTo(...pt(R, a1 - ex), ...pt(R - z, a1 - Math.asin(e / (R - z))));
+  if (g.pin) out.lineTo(...(g.k === 3 ? [e, e] : [e, 0]));
+  if (!g.pin) out.arc(0, 0, c, a0 + sweep - ec, a0 + ec, true);
+  out.closePath();
+  // 大きい歯車のスポークは 6 本（両端の 2 本は欠けの辺に沿う）。半円は、6 本スポークを半分に切った 4 本
+  const body = new Path2D(out), dish = new Path2D(), m = g.k === 3 ? 5 : 3, w = sweep / m;
+  if (big) for (let i = 0; i < m; i++) fan(body, .66, 1.45, a0 + i * w, a0 + (i + 1) * w, i ? .15 : .24, i < m - 1 ? .15 : .24, .12, .2);
+  else fan(dish, .37, .67, a0, a0 + sweep, .15, .15, .08, .1);
+  return { line: out, body, dish };
+}
+// 一周の歯車。歯の形と大きさは欠けのある歯車とそろえる。動かせるものは中心を丸くくりぬく
+function fullGear(g) {
+  const big = g.r > 1, R = g.r - .04, root = R - (big ? .23 : .17), n = big ? 24 : 16, step = TAU / n, top = .5 * step, slope = .15 * step, z = big ? .07 : .055;
+  const pt = (r, a) => [r * Math.cos(a), r * Math.sin(a)], mix = (p, q) => { const f = z / Math.hypot(q[0] - p[0], q[1] - p[1]); return [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f]; };
+  const out = new Path2D(); out.moveTo(...pt(R, -top / 2 + z / R));
+  for (let i = 0; i < n; i++) {
+    const a = i * step + top / 2, b = a + step - top, p = pt(R, a), q = pt(root, a + slope), u = pt(root, b - slope), v = pt(R, b);
+    out.arc(0, 0, R, i * step - top / 2 + z / R, a - z / R); out.quadraticCurveTo(...p, ...mix(p, q)); out.lineTo(...q); out.arc(0, 0, root, a + slope, b - slope); out.lineTo(...mix(v, u)); out.quadraticCurveTo(...v, ...pt(R, b + z / R));
+  }
+  out.closePath();
+  const body = new Path2D(out), dish = new Path2D(), ring = (to, r, rev) => { to.moveTo(r, 0); to.arc(0, 0, r, 0, TAU, rev); to.closePath(); };
+  if (!g.pin) ring(body, big ? .27 : .19, true);
+  if (big) for (let i = 0; i < 6; i++) fan(body, .66, 1.45, i * TAU / 6, (i + 1) * TAU / 6, .15, .15, .12, .2);
+  else { ring(dish, .67); ring(dish, .37, true); }
+  return { line: out, body, dish };
+}
+const box = (w, h, r = .07, m = .035) => { const p = new Path2D(); p.roundRect(m, m, w - 2 * m, h - 2 * m, r); return p; };
+// 金属の汚れ：1 枚だけ作って、部品の上にうすく重ねる
+const grime = (() => {
+  const c = document.createElement('canvas'), n = 128; c.width = c.height = n; const g = c.getContext('2d');
+  let s = 7; const r = () => (s = s * 16807 % 2147483647) / 2147483647;
+  for (let i = 0; i < 900; i++) { g.fillStyle = r() < .55 ? `rgba(20,12,4,${r() * .22})` : `rgba(255,240,215,${r() * .16})`; const z = r() < .1 ? 3 : 1.3; g.fillRect(r() * n, r() * n, z, z * (.5 + r())); }
+  for (let i = 0; i < 16; i++) { g.strokeStyle = `rgba(255,245,225,${.08 + r() * .12})`; g.lineWidth = .8; const x = r() * n, y = r() * n, l = 6 + r() * 16; g.beginPath(); g.moveTo(x, y); g.lineTo(x + l, y - l * (.3 + r() * .5)); g.stroke(); }
+  const p = cx.createPattern(c, 'repeat'); p.setTransform(new DOMMatrix().scale(1 / 58)); return p;
+})();
+// 金属の質感：左上から光が当たる濃淡、面取りの明暗、汚れ、細い線。b = [x0, y0, x1, y1] は濃淡をかける範囲
+function solid(path, [lit, dark], b, lift = 0) {
+  const at = (dx, dy) => { const q = new Path2D(); q.addPath(path, new DOMMatrix().translate(dx, dy)); return q; };
+  const p = at(0, 0), g = cx.createLinearGradient(...b); g.addColorStop(0, lit); g.addColorStop(1, dark);
+  cx.fillStyle = 'rgba(20,14,8,.38)'; cx.fill(at(.05 + lift, .07 + lift * 1.6));
+  cx.save(); cx.clip(p); cx.fillStyle = g; cx.fill(p); cx.fillStyle = grime; cx.fill(p); cx.lineJoin = 'round'; cx.lineWidth = .09;
+  cx.strokeStyle = 'rgba(12,7,2,.55)'; cx.stroke(at(-.025, -.03)); cx.strokeStyle = 'rgba(255,240,210,.46)'; cx.stroke(at(.035, .04)); cx.restore();
+  cx.strokeStyle = INK; cx.lineWidth = LW; cx.lineJoin = 'round'; cx.stroke(p);
+}
+const line = (pts, c, w) => { cx.beginPath(); pts.forEach((p, i) => i ? cx.lineTo(...p) : cx.moveTo(...p)); cx.strokeStyle = c; cx.lineWidth = w; cx.lineCap = cx.lineJoin = 'round'; cx.stroke(); };
+const dot = (x, y, r, fill, stroke, w = .045) => { cx.beginPath(); cx.arc(x, y, r, 0, TAU); if (fill) { cx.fillStyle = fill; cx.fill(); } if (stroke) { cx.strokeStyle = stroke; cx.lineWidth = w; cx.stroke(); } };
+const rivet = (x, y) => { dot(x, y, .045, '#2a251e'); dot(x - .008, y - .012, .028, '#e0d6c4'); };
+/* ブロックの絵。形ごとに 2〜3 種類あり、どれも動かない。横長で描き、縦長はそれを裏返す */
+const slab = (x, y, w, h, r, fill, lw = .035) => { cx.beginPath(); cx.roundRect(x, y, w, h, r); cx.fillStyle = fill; cx.fill(); if (lw) { cx.strokeStyle = INK; cx.lineWidth = lw; cx.stroke(); } };
+const corners = (w, h, m = .18) => { for (const x of [m, w - m]) for (const y of [m, h - m]) rivet(x, y); };
+const lamp = (x, y, c, r = .075) => { dot(x, y, r, c, INK, .035); dot(x - r * .3, y - r * .35, r * .3, 'rgba(255,250,238,.85)'); };
+// 丸い計器。v = 針の位置 0〜1、右の端は赤い危険域
+let flip = false;                                 // 縦長のブロックを描いている間は true
+function meter(x, y, r, v) {
+  cx.save(); cx.translate(x, y); if (flip) cx.transform(0, 1, 1, 0, 0, 0); x = y = 0;   // 計器だけは裏返さず、いつも上向き
+  dot(x, y, r, '#1f1812', INK, .035); dot(x, y, r * .8, '#f0e2c0');
+  const a = u => Math.PI * (.8 + 1.4 * u), pt = (u, k) => [x + r * k * Math.cos(a(u)), y + r * k * Math.sin(a(u))];
+  cx.beginPath(); cx.arc(x, y, r * .62, a(.74), a(1)); cx.strokeStyle = '#a03a28'; cx.lineWidth = r * .2; cx.lineCap = 'butt'; cx.stroke();
+  for (const u of [0, .25, .5, .75, 1]) line([pt(u, .56), pt(u, .7)], INK, r * .07);
+  line([[x, y], pt(v, .6)], '#7d2317', r * .13); dot(x, y, r * .15, INK); cx.restore();
+}
+// 倒して切り替えるスイッチ
+function toggle(x, y, on, h = .4) {
+  slab(x - .1, y - h / 2, .2, h, .05, '#0f0b08', .03);
+  slab(x - .075, on ? y - h / 2 + .03 : y + .01, .15, h / 2 - .04, .03, on ? '#e09a38' : '#8f8577', .025);
+}
+// L 字の外形と、欠けの向きに合わせた位置（右上が欠けた形で考えた座標を、実際の座標にする）
+const corner = p => (x, y) => [p.cut > 1 ? 2 - x : x, p.cut === 1 || p.cut === 2 ? 2 - y : y];
+const ell = (p, m = .035, r = .1) => {
+  const at = corner(p), q = [[m, m], [1 - m, m], [1 - m, 1 + m], [2 - m, 1 + m], [2 - m, 2 - m], [m, 2 - m]].map(a => at(...a)), o = new Path2D(), c = q.length;
+  o.moveTo((q[0][0] + q[c - 1][0]) / 2, (q[0][1] + q[c - 1][1]) / 2); q.forEach((a, i) => o.arcTo(...a, ...q[(i + 1) % c], r)); o.closePath(); return o;
+};
+const LOOKS = {
+  '1x1': [
+    b => {                     // 木箱
+      solid(box(1, 1), COL.crate, ...b);
+      for (const y of [.35, .65]) line([[.09, y], [.91, y]], 'rgba(40,20,5,.55)', .025);
+      line([[.2, .8], [.8, .2]], 'rgba(50,26,8,.75)', .17); line([[.2, .8], [.8, .2]], '#7d5a37', .11); corners(1, 1, .16);
+    },
+    b => { solid(box(1, 1, .12), COL.bot, ...b); meter(.5, .5, .3, .4); corners(1, 1, .16); },   // 圧力計
+    b => {                     // 換気口
+      solid(box(1, 1, .08), COL.board, ...b); slab(.2, .2, .6, .6, .05, '#18130e');
+      for (const y of [.32, .5, .68]) line([[.29, y], [.71, y]], '#988a77', .075); for (const x of [.12, .88]) for (const y of [.12, .88]) rivet(x, y);
+    },
+  ],
+  L: [
+    (b, p) => {                // 曲がった配管
+      solid(ell(p), COL.iron, ...b); const at = corner(p), a = at(.5, .06), m = at(.5, 1.5), c = at(1.94, 1.5);
+      const pipe = (col, w, d = 0) => { cx.beginPath(); cx.moveTo(a[0] + d, a[1] + d); cx.arcTo(m[0] + d, m[1] + d, c[0] + d, c[1] + d, .42); cx.lineTo(c[0] + d, c[1] + d); cx.strokeStyle = col; cx.lineWidth = w; cx.lineCap = 'butt'; cx.stroke(); };
+      cx.save(); cx.clip(ell(p)); pipe(INK, .5); pipe('#8a5233', .42); pipe('#c98f63', .15, -.06); cx.restore();
+      for (const [x, y, w, h] of [[.5, .3, .66, .24], [1.7, 1.5, .24, .66]]) { const [u, v] = at(x, y); slab(u - w / 2, v - h / 2, w, h, .03, '#8b7e6c', .04); for (const k of [-.22, .22]) w > h ? rivet(u + k, v) : rivet(u, v + k); }
+    },
+    (b, p) => {                // 制御盤：計器、スイッチ、非常ボタン
+      solid(ell(p), COL.bot, ...b); const at = corner(p);
+      meter(...at(.5, 1.5), .31, .45);
+      { const [x, y] = at(.5, .5); slab(x - .3, y - .3, .6, .6, .06, '#18130e'); toggle(x - .13, y, 1, .42); toggle(x + .13, y, 0, .42); }
+      { const [x, y] = at(1.5, 1.5); slab(x - .28, y - .28, .56, .56, .06, '#d99c34'); dot(x, y, .19, '#5e1a13', INK, .03); dot(x - .02, y - .03, .135, '#cf3d28'); }
+    },
+    (b, p) => {                // 蓄電池：丸い電極と充電の表示
+      solid(ell(p), COL.board, ...b); const at = corner(p);
+      for (const [x, y] of [[.5, .5], [1.5, 1.5]]) { const [u, v] = at(x, y); dot(u, v, .3, '#18130e', INK, .035); dot(u, v, .2, '#e09a38', INK, .03); dot(u - .05, v - .06, .06, '#f0e6cc'); }
+      const [x, y] = at(.5, 1.5); slab(x - .28, y - .3, .56, .6, .05, '#0a100b'); [0, 1, 2, 3].forEach(k => slab(x - .2, y + .14 - k * .13, .4, .08, .015, k < 3 ? '#93cc68' : '#33261a', 0));
+    },
+  ],
+  '2x1': [
+    b => {                     // 燃料タンク
+      solid(box(2, 1, .12), COL.tank, ...b);
+      slab(.42, .3, 1.16, .4, .06, '#1b1d18', 0); cx.save(); cx.clip(); cx.fillStyle = '#cf7726'; cx.fillRect(.42, .3, .8, .4); cx.fillStyle = 'rgba(255,225,160,.22)'; cx.fillRect(.42, .34, 1.16, .08); cx.restore();
+      cx.beginPath(); cx.roundRect(.42, .3, 1.16, .4, .06); cx.strokeStyle = INK; cx.lineWidth = .045; cx.stroke();
+      for (const x of [.8, 1.2]) line([[x, .32], [x, .42]], '#f0e6cc', .025);
+      corners(2, 1);
+    },
+    b => {                     // 配電盤：並んだスイッチと表示灯
+      solid(box(2, 1, .08), COL.board, ...b);
+      slab(.3, .17, 1.4, .66, .06, '#18130e');
+      [1, 1, 0, 1].forEach((on, k) => { const x = .5 + k * .333; lamp(x, .3, on ? '#93cc68' : '#b53a28', .055); toggle(x, .59, on, .36); });
+      for (const x of [.16, 1.84]) for (const y of [.2, .8]) rivet(x, y);
+    },
+    b => {                     // 計器盤：丸い計器 2 つと非常ボタン
+      solid(box(2, 1, .12), COL.bot, ...b);
+      meter(.5, .5, .31, .35); meter(1.17, .5, .31, .68);
+      slab(1.55, .3, .31, .4, .05, '#d99c34'); dot(1.705, .5, .115, '#5e1a13', INK, .03); dot(1.69, .48, .08, '#cf3d28');
+    },
+  ],
+  '3x1': [
+    b => {                     // 配管
+      solid(box(3, 1), COL.iron, ...b);
+      const g = cx.createLinearGradient(0, .28, 0, .72); g.addColorStop(0, '#6a4330'); g.addColorStop(.3, '#b5845f'); g.addColorStop(1, '#4c2e1d');
+      cx.beginPath(); cx.rect(.2, .28, 2.6, .44); cx.fillStyle = g; cx.fill(); cx.strokeStyle = INK; cx.lineWidth = .04; cx.stroke();
+      for (const x of [.32, 1.5, 2.68]) { slab(x - .13, .17, .26, .66, .03, '#8b7e6c', .04); rivet(x, .29); rivet(x, .71); }
+    },
+    b => {                     // 操作卓：画面、つまみ、ボタン
+      solid(box(3, 1, .1), COL.tank, ...b);
+      slab(.2, .2, 1, .6, .07, '#0a100b'); line([[.3, .56], [.46, .56], [.55, .34], [.67, .68], [.77, .46], [.84, .56], [1.1, .56]], '#93eba0', .045);
+      slab(1.33, .2, .74, .6, .05, '#1c1611');
+      [.3, .62, .45].forEach((v, k) => { const x = 1.48 + k * .22; line([[x, .3], [x, .7]], '#0f1212', .05); slab(x - .075, .24 + v * .4, .15, .12, .025, '#ddd3c3', .025); });
+      ['#cf3d28', '#e09a38', '#93cc68', '#f0e2c0', '#f0e2c0', '#e09a38'].forEach((c, k) => slab(2.2 + k % 3 * .21, k < 3 ? .27 : .54, .16, .19, .03, c, .03));
+    },
+    b => {                     // 放熱器：縦のフィン
+      solid(box(3, 1, .06), COL.iron, ...b);
+      slab(.34, .16, 2.32, .68, .04, '#25211d');
+      for (let k = 0; k < 11; k++) slab(.43 + k * .2, .11, .12, .78, .03, k === 2 || k === 8 ? '#96592f' : '#988a77', .03);
+      for (const y of [.25, .75]) { rivet(.18, y); rivet(2.82, y); }
+    },
+  ],
+  '2x2': [
+    b => {                     // バルブ：赤い手回しハンドルと圧力計
+      solid(box(2, 2, .12), COL.tank, ...b);
+      slab(.12, .92, 1.76, .36, .02, '#8d5b3a'); slab(.3, .84, .2, .52, .03, '#8b7e6c'); slab(1.5, .84, .2, .52, .03, '#8b7e6c');
+      dot(1, 1.1, .5, '#2b2517', INK, .035);
+      for (const [c, w] of [[INK, .2], ['#c2402b', .13]]) { for (let k = 0; k < 4; k++) { const a = Math.PI / 4 + k * HALF; line([[1, 1.1], [1 + .42 * Math.cos(a), 1.1 + .42 * Math.sin(a)]], c, w * .8); } dot(1, 1.1, .46, null, c, w); }
+      dot(1, 1.1, .12, '#ddd3c3', INK, .035); meter(1.56, .44, .27, .55); lamp(.4, .4, '#e09a38', .1);
+      for (const x of [.2, 1.8]) rivet(x, 1.8);
+    },
+    b => {                     // 配電箱：とびら、稲妻の印、取っ手
+      solid(box(2, 2, .1), COL.board, ...b);
+      slab(.24, .24, 1.52, 1.22, .06, '#66543f'); for (const y of [.42, 1.08]) slab(.17, y, .14, .22, .03, '#4c4236', .03);
+      cx.beginPath(); [[.9, .36], [1.4, 1.2], [.4, 1.2]].forEach(q => cx.lineTo(...q)); cx.closePath(); cx.lineJoin = 'round'; cx.strokeStyle = INK; cx.lineWidth = .14; cx.stroke(); cx.fillStyle = cx.strokeStyle = '#e6aa3c'; cx.lineWidth = .07; cx.fill(); cx.stroke();
+      cx.beginPath(); [[.97, .6], [.74, .92], [.89, .92], [.82, 1.15], [1.07, .81], [.92, .81]].forEach(q => cx.lineTo(...q)); cx.closePath(); cx.fillStyle = INK; cx.fill();
+      slab(1.52, .68, .13, .4, .05, '#18130e', .03); hazard(.24, 1.6, 1.52, .2);
+    },
+    b => {                     // 操作パネル：波形の画面、計器、スイッチ、ボタン、レバー
+      solid(box(2, 2, .12), COL.bot, ...b);
+      slab(.2, .2, .96, .72, .08, '#18130e'); slab(.28, .28, .8, .56, .05, '#0a100b', .025);
+      for (const x of [.5, .71, .92]) line([[x, .32], [x, .8]], '#203a31', .015); line([[.32, .56], [1.04, .56]], '#203a31', .015);
+      line([[.34, .6], [.47, .6], [.56, .38], [.68, .74], [.78, .46], [.86, .6], [1.02, .6]], '#93eba0', .045);
+      meter(1.53, .56, .28, .62);
+      slab(.2, 1.06, 1.02, .74, .06, '#211a13');
+      [1, 0, 1].forEach((on, k) => toggle(.38 + k * .2, 1.29, on, .32));
+      lamp(1.03, 1.2, '#93cc68', .07); lamp(1.03, 1.39, '#cf3d28', .07);
+      ['#e09a38', '#f0e2c0', '#f0e2c0', '#7d9797'].forEach((c, k) => slab(.29 + k * .215, 1.55, .165, .16, .03, c, .03));
+      slab(1.4, 1.06, .4, .74, .06, '#d99c34'); slab(1.55, 1.15, .1, .56, .05, '#1d1914', .02);
+      line([[1.6, 1.56], [1.6, 1.32]], INK, .13); line([[1.6, 1.56], [1.6, 1.32]], '#d3c9b9', .07); dot(1.6, 1.28, .125, '#c2402b', INK, .035); dot(1.565, 1.24, .035, '#f0a392');
+    },
+  ],
+};
+const shapeOf = p => p.cut !== undefined ? 'L' : Math.max(p.w, p.h) + 'x' + Math.min(p.w, p.h);
+// 同じ面に同じ形が並ぶときは別の絵にし、面が変わると始まりもずらす
+const lookOf = i => (P.parts.slice(0, i).filter(q => q.t === 'b' && shapeOf(q) === shapeOf(P.parts[i])).length + num) % LOOKS[shapeOf(P.parts[i])].length;
+function block(p, look, lift) {
+  const w = Math.max(p.w, p.h), h = Math.min(p.w, p.h);
+  flip = p.h > p.w; if (flip) cx.transform(0, 1, 1, 0, 0, 0);
+  LOOKS[shapeOf(p)][look]([[0, 0, w, h], lift], p);
+}
+function hazard(x, y, w, h) {
+  cx.save(); cx.beginPath(); cx.rect(x, y, w, h); cx.fillStyle = '#d99c34'; cx.fill(); cx.clip(); cx.fillStyle = '#1d1914';
+  for (let a = x - h; a < x + w; a += h * 1.5) { cx.beginPath(); cx.moveTo(a, y + h); cx.lineTo(a + h, y); cx.lineTo(a + h * 1.7, y); cx.lineTo(a + h * .7, y + h); cx.fill(); }
+  cx.restore(); cx.strokeStyle = INK; cx.lineWidth = .035; cx.strokeRect(x, y, w, h);
+}
+const METAL = {   // 面、ふちの光、側面、くぼみ、ふちの影。どれも単色で塗る
+  fix: ['#928b80', '#e2dacb', '#15110d', '#575047', '#5d564c'], cog: ['#ae7430', '#f0c27c', '#25150a', '#663f18', '#744716'],
+};
+function gear(i, ang, lift) {
+  const g = P.parts[i], G = gpath[i], [face, lit, wall, pit, shade] = METAL[g.pin ? 'fix' : 'cog'], deg = ang * 180 / Math.PI, EO = 'evenodd';
+  const at = (path, dx = 0, dy = 0) => { const q = new Path2D(); q.addPath(path, new DOMMatrix().translate(dx, dy).rotate(deg)); return q; };
+  const body = at(G.body);
+  cx.fillStyle = 'rgba(20,14,8,.3)'; cx.fill(at(G.body, .09 + lift, .13 + lift * 1.6), EO);   // 影も穴の形に抜く。穴からは床が見える
+  cx.fillStyle = wall; cx.strokeStyle = INK; cx.lineWidth = .03; cx.lineJoin = 'round';
+  cx.stroke(at(G.body, .045, .07)); for (const k of [1, .75, .5, .25]) cx.fill(at(G.body, .045 * k, .07 * k), EO);   // 厚み
+  cx.fillStyle = face; cx.fill(body, EO);
+  if (g.r === 1) { cx.fillStyle = pit; cx.fill(at(G.dish)); }
+  cx.save(); cx.clip(body, EO);   // 面取り：右下のふちは影、左上のふちは光。大きい歯車は幅を広く
+  const z = g.r > 1 ? 1.5 : 1;
+  for (const [k, c] of [[-z, shade], [z, lit]]) { const rim = new Path2D(); rim.rect(-3, -3, 6, 6); rim.addPath(at(G.body, .058 * k, .066 * k)); cx.fillStyle = c; cx.fill(rim, EO); }
+  cx.restore();
+  cx.strokeStyle = INK; cx.lineWidth = .03; cx.stroke(body);
+}
+// 固定の歯車の軸：同心円。動かせる歯車には何も描かない
+function hub(g) {
+  if (!g.pin) return;
+  const z = g.r > 1 ? 1.08 : .74;
+  cx.save(); cx.scale(z, z);
+  dot(.02, .035, .26, '#15110d'); dot(0, 0, .26, '#e2dacb', INK, .03); dot(0, 0, .17, '#4a433b', INK, .025); dot(0, 0, .08, '#e2dacb', INK, .025);
+  cx.restore();
+}
+let facing = 1, idleSince = 0; // 右・下・左・上
+// 移動距離で歩幅を決め、停止時は両足を接地させる。歯車による移送は歩数に含めない。
+let walkCycle = 0, walkAmount = 0;
+function advanceWalk(distance, dt) {
+  if (calm.matches) { walkAmount = 0; return; }
+  walkCycle = (walkCycle + Math.min(distance * 1.55, dt / 340)) % 1;
+  const target = Math.min(1, distance * 1050 / Math.max(1, dt));
+  walkAmount += (target - walkAmount) * (1 - Math.exp(-dt / (target > walkAmount ? 22 : 58)));
+  if (walkAmount < .002) walkAmount = 0;
+}
+
+// 1マス内に収まるよう、四方向の歩行パーツを共通座標で描く。
+function robotDraw(now, raise) {
+  const c = cx;
+  const pi=Math.PI,T=2*pi,s=Math.sin,co=Math.cos,ink='#1d1411',h=Math.sqrt(.75)
+  function at(x,y,a,fn){c.save();c.translate(x,y);c.rotate(a);fn();c.restore()}
+  function grad(x,y,X,Y,...cols){let g=c.createLinearGradient(x,y,X,Y);cols.forEach((v,i)=>g.addColorStop(i/(cols.length-1),v));return g}
+  function paint(f,b=0,k=ink){if(f){c.fillStyle=f;c.fill()}if(b){c.strokeStyle=k;c.lineWidth=b;c.stroke()}}
+  function oval(x,y,w,r,f,b,k){c.beginPath();c.ellipse(x,y,w,r,0,0,T);paint(f,b,k)}
+  function poly(p,f,b,k){c.beginPath();for(let a of p)c.lineTo(...a);c.closePath();paint(f,b,k)}
+  function rect(x,y,w,r,d,f,b){c.beginPath();c.roundRect(x,y,w,r,d);paint(f,b)}
+  function rod(x,y,X,Y,w,f){c.beginPath();c.moveTo(x,y);c.lineTo(X,Y);paint(null,w,f)}
+  c.save();c.lineCap='round';c.lineJoin='round'
+
+  const phase=T*walkCycle, stride=110*walkAmount, shift=9*s(phase)*walkAmount
+  const bob=10*co(2*phase)*walkAmount,swing=co(phase)*walkAmount
+  const profile=facing===0 || facing===2, rear=facing===3
+  const forward=rear?-1:1
+  const idle=calm.matches || walkAmount || outro ? 0 : Math.max(0,now-idleSince)
+  const pulse=(start,len)=>s(pi*Math.max(0,Math.min(1,(idle%9900-start)/len)))**2
+  const tilt=pulse(2150,1140)-pulse(7140,920)
+  const wave=pulse(4240,1160)+.75*pulse(7370,800)
+  const nod=pulse(4460,660)+.7*pulse(2510,680)
+  const blink=calm.matches ? 1 : Math.min(1,Math.abs(now%3400-65)/60)
+  c.scale(1/618,1/580)
+  c.translate(0,-306)
+  at(raise*420,raise*650,0,()=>{
+    oval(6,393,230,124,'#54331814');oval(5,388,199,120,'#54331824')
+  })
+  function ring(w,d,b,y){return [[-w+b,y-d],[w-b,y-d],[w,y-d+b],[w,y+d-b],[w-b,y+d],[-w+b,y+d],[-w,y+d-b],[-w,y-d+b]]}
+  function shell(w,d,b,top,front,bev){
+    let U=ring(w-bev,d-bev,b*.75,top),M=ring(w,d,b,top+bev),D=ring(w,d,b,front-bev),L=ring(w-bev,d-bev,b*.75,front)
+    let shape=[...U.slice(0,2),M[1],M[2],D[3],D[4],L[4],L[5],D[5],D[6],M[7],M[0]]
+    poly(shape,ink,31)
+    function band(a,z,colors){for(let i=0;i<8;i++){let j=(i+1)%8;let col=colors[Math.min(i,8-i)];poly([a[i],a[j],z[j],z[i]],col,1.4,col)}}
+    band(D,L,['#8d100c','#b41a0d','#93160c','#a31009','#c01a0e'])
+    band(M,D,['#a3160c','#a3160c','#ac190d','#dc2416',grad(-w,0,w,0,'#d82113','#fa3520','#d51e10')])
+    band(U,M,['#fa3923','#ef321f','#ff5336','#ff785a','#ff947a'])
+    poly(U,grad(-w,top-d,w,top+d,'#fd4930','#f52e1e','#ce1d10'))
+  }
+
+  // 横向きは奥の腕・足から順に重ね、左向きは同じ形を反転する。
+  if(profile){
+    if(facing===2)c.scale(-1,1)
+    function boot(sign){
+      const q=(walkCycle+(sign<0?.5:0))%1, u=2*q-1
+      const x=22+154*walkAmount*(u<=0?-.5-u:-.5+u-s(T*u)/pi)
+      const y=sign>0?481:340, lift=u>0?42*walkAmount*s(pi*u)**2:0
+      rect(x-111,y-36,233,126,23,'#351f113b')
+      rod(-46,325+bob,x-47,y-26-lift,71,ink)
+      rod(-46,325+bob,x-47,y-26-lift,45,'#a92113')
+      at(x,y-lift,0,()=>{
+        rect(-104,-48,216,121,18,'#37312e',18)
+        for(let i=-2;i<=2;i++)rect(i*38,55,11,19,3,ink)
+        shell(104,50,19,-22,17,12)
+        rect(-80,-76,85,86,21,'#ca2516',14)
+        oval(-38,-29,23,22,'#e6a03d',12)
+      })
+    }
+    arm(-15,146+bob,110*swing+42,84,-.64*swing,0)
+    boot(-1)
+    rect(-124,268+bob,210,135,42,'#c51c10',18)
+    boot(1)
+    at(4+10*tilt,211+bob+9*nod,.055*swing+.11*tilt,()=>{
+      shell(176,87,40,-83,86,25)
+      for(let x of [-116,81])for(let y of [-124,-42]){
+        oval(x,y,11,8,ink);oval(x,y,6,4,'#80685c')
+      }
+      poly([[82,1],[144,-24],[176,-53],[176,133],[138,169],[82,169]],'#ad180e')
+      poly([[80,1],[111,-21],[151,-48],[175,-49],[140,2],[83,29]],'#ff6849')
+    })
+    arm(-51,317+bob-12*wave,25-101*swing+39*wave,91-24*swing*swing-67*wave,.65*swing-.64*wave,0)
+    c.restore()
+    return
+  }
+  // 正面・背面
+  for(let side of [-1,1]){
+    let q=(walkCycle+(side<0?.5:0))%1,u=2*q-1,lift=u>0?walkAmount*s(pi*u)**2:0
+    let z=stride*(u<=0?-.5-u:-.5+u-Math.sin(T*u)/pi)
+    let x=side*83, y=425+h*z*forward
+    at(x,y+35,0,()=>{
+      c.globalAlpha=1-.74*lift
+      rect(-78,-71,156,142,17,'#3c240d25')
+      rect(-75,-69,150,138,15,'#29170855')
+    })
+    rod(shift+side*61,371+bob,x,y-lift*25-32,71,ink);rod(shift+side*61,371+bob,x,y-lift*25-32,47,'#732015');rod(shift+side*61-8,371+bob,x-8,y-lift*25-32,13,'#ba3b22');
+    at(x,y-lift*25,0,()=>{
+      rect(-73,-53,146,151,15,grad(-73,0,73,0,'#211e1d','#514b45','#272321'),17)
+      for(let i=-2;i<=2;i++)rect(i*25-4,89,8,9,2,'#1c1816')
+      shell(71,64,14,-14,22,11)
+      if(rear)c.translate(0,65)
+      rect(-37,-70,74,71,18,'#ac190d',13);rect(-33,-68,66,54,15,'#ee341e')
+      if(rear)rect(-52,-32,104,44,10,"#9d1c12",8)
+      oval(side*32,-39,10,17,'#e49731',11)
+    })}
+  at(shift,326+bob,0,()=>{
+    rect(-108,-47,216,119,53,grad(-108,0,108,0,'#991209','#ee2817','#fc4026','#9d1409'),17)
+    oval(0,12,108,51,'#56090042')})
+  // 肩とグリッパー
+  function ball(x,y,r){
+    let g=c.createRadialGradient(x-r*.38,y-r*.56,2,x,y,r)
+    g.addColorStop(0,'#706861');g.addColorStop(.62,'#413b38');g.addColorStop(1,'#211f1e')
+    oval(x,y,r,r,g,18);oval(x-r*.21,y-r*.57,r*.45,r*.19,'#ffffff61')
+  }
+  function arm(x,y,dx,dy,angle,a) {
+    at(x,y,0,()=>{
+      rod(0,0,dx,dy,56,ink);rod(0,0,dx,dy,29,'#b87120');rod(-5,0,dx-5,dy,10,'#ffd274')
+      at(dx,dy,angle,()=>{
+        c.scale(1,.9+.09*a)
+        function claw(y,w,col){c.beginPath();c.arc(0,y,48,pi*.73,pi*2.27);paint(null,w,col)}
+        claw(66,72,ink);claw(66,43,'#292523');claw(55,70,ink);claw(55,42,grad(-63,0,67,0,'#373230','#615952','#282523'));claw(49,8,'#ffffff20')
+        oval(0,-7,25,23,'#a9631f',13);oval(0,-11,21,19,'#ffcb60');oval(0,-11,10,10,'#514032',4)
+      });ball(0,0,59)
+    })
+  }
+  for(let side of [-1,1]){
+    const a=-side*swing*forward, lift=side===1?wave:0
+    arm(shift+side*173,282+bob+14*a-15*lift,side*(37-10*a)-shift-12*lift,92+47*a-73*lift,
+        -side*(.15+.16*a)+.40*lift,a)
+  }
+  // 頭とLED。顔が見える範囲で進行方向に向ける。
+  at(shift+10*tilt,208+bob+11*nod,.033*s(phase)*walkAmount+.118*tilt,()=>{
+    c.scale(1.045,1.045)
+    const angle=(46+1.4*co(2*phase)*walkAmount+4*nod)*pi/180,d=119*s(angle),v=124*co(angle)
+    shell(146,d,39,-v,v,25)
+    for(let a of [-1,1])for(let b of [-1,1]){
+      let x=a*86,y=-v+b*(d-45)
+      oval(x,y+2,10,7,'#ff8464');oval(x,y,10,7,'#351512');oval(x,y,6,4,'#76625a')
+    }
+    if(rear){
+      rect(-93,d-46,186,94,17,'#a71810',9)
+      for(let y of [-19,12])rect(-62,d+y,124,13,6,'#321913')
+      for(let x of [-78,78])oval(x,d,6,6,'#e99947')
+      return
+    }
+    at(0,d-3,0,()=>{
+      c.scale(1,.94*co(angle))
+      rect(-110,-73,220,156,28,'#ff7652')
+      rect(-110,-79,220,156,28,grad(0,-79,0,75,'#100b0a','#513630'),12)
+      rect(-105,-70,210,143,24,grad(0,-70,0,73,'#100e10','#261e1b'))
+      c.beginPath();c.roundRect(-105,-70,210,143,24);c.clip()
+      for(let a of [-1,1]){
+        const x=54*a, H=Math.max(8,69*blink)
+        const glow=c.createRadialGradient(x,0,4,x,0,48)
+        glow.addColorStop(0,'#ffad3b70');glow.addColorStop(1,'#ff932300')
+        oval(x,0,48,48,glow)
+        rect(x-18,-H/2-2,36,H+4,6,'#e2a455')
+        rect(x-16,-H/2,32,H,Math.min(H/2,5),'#fff6ce')
+      }
+      poly([[-105,-70],[105,-70],[105,-49],[-105,-5]],grad(0,-70,0,-10,'#fffcf223','#fffaf00a'))
+    })})
+  c.restore()
+}
+function belt(now) {   // 出口のベルトコンベア
+  const [x, y] = P.exit;
+  cx.save(); cx.translate(x + .5, y + .5); cx.rotate(Math.atan2(side[1], side[0]));
+  cx.fillStyle = '#726149'; cx.fillRect(.4, -.5, .3, 1);
+  cx.beginPath(); cx.rect(.5, -.5, 1.02, 1); cx.fillStyle = '#16100b'; cx.fill(); cx.save(); cx.clip();
+  const t = calm.matches ? 0 : now / 900 % 1;
+  for (let k = -1; k < 9; k++) { const a = .5 + (k + t * 3) * .15; line([[a, -.5], [a, .5]], '#0c0805', .03); }
+  for (let k = -1; k < 3; k++) { const a = .5 + (k + t) * .45; line([[a, -.22], [a + .2, 0], [a, .22]], '#e0992f', .09); }
+  cx.restore();
+  for (const v of [-.5, .39]) { cx.fillStyle = '#7a6a56'; cx.fillRect(.5, v, 1.02, .11); cx.strokeStyle = INK; cx.lineWidth = .035; cx.strokeRect(.5, v, 1.02, .11); }
+  cx.restore();
+}
+let floor;
+// くすんだコンクリートの床と、鉄の枠。動かないので一度だけ描く
+function floorDraw(u) {
+  floor = document.createElement('canvas'); floor.width = cv.width; floor.height = cv.height;
+  const c = floor.getContext('2d'); c.setTransform(u, 0, 0, u, pad[0] * u, pad[1] * u);
+  // 部屋のマスを e だけ太らせて全部つないだ形
+  const isIn = (x, y) => Core.at(P, x, y) >= 0, room = (e, r = 0) => { const q = new Path2D(); for (let y = 0; y < P.h; y++) for (let x = 0; x < P.w; x++) if (isIn(x, y)) q.roundRect(x - e, y - e, 1 + e * 2, 1 + e * 2, r); return q; };
+  const F = RIM, g = c.createLinearGradient(0, 0, P.w, P.h); g.addColorStop(0, '#4a3a2a'); g.addColorStop(1, '#1d150e');
+  c.shadowColor = '#000a'; c.shadowBlur = .2 * u; c.shadowOffsetY = .07 * u;
+  c.fillStyle = INK; c.fill(room(F + .0225, .08)); c.shadowColor = 'transparent';
+  c.fillStyle = g; c.fill(room(F - .0225, .07)); c.fillStyle = grime; c.fill(room(F - .0225, .07));
+  c.fillStyle = INK; c.fill(room(.05)); c.fillStyle = '#7b6950'; c.fill(room(.01));
+  c.save(); c.clip(room(.01));
+  let s = 11; const r = () => (s = s * 16807 % 2147483647) / 2147483647;
+  for (let y = 0; y < P.h; y++) for (let x = 0; x < P.w; x++) { c.fillStyle = `rgba(${r() < .5 ? '40,34,24' : '205,175,130'},${r() * .13})`; c.fillRect(x, y, 1, 1); }
+  for (let i = 0; i < P.w * P.h * 9; i++) { c.fillStyle = `rgba(35,29,20,${.08 + r() * .2})`; const z = .012 + r() * .025; c.fillRect(r() * P.w, r() * P.h, z, z); }
+  c.strokeStyle = 'rgba(24,17,9,.6)'; c.lineWidth = .022; c.beginPath();
+  for (let y = 0; y < P.h; y++) for (let x = 0; x < P.w; x++) if (isIn(x, y)) { if (isIn(x + 1, y)) { c.moveTo(x + 1, y); c.lineTo(x + 1, y + 1); } if (isIn(x, y + 1)) { c.moveTo(x, y + 1); c.lineTo(x + 1, y + 1); } } c.stroke();
+  c.restore();
+}
+function layout() {
+  const b = $('stage').getBoundingClientRect(), d = Math.min(3, devicePixelRatio || 1);
+  S = Math.max(20, Math.min(b.width / (P.w + pad[0] + pad[2]), b.height / (P.h + pad[1] + pad[3]), 96));
+  const w = S * (P.w + pad[0] + pad[2]), h = S * (P.h + pad[1] + pad[3]);
+  cv.style.width = w + 'px'; cv.style.height = h + 'px'; cv.width = Math.round(w * d); cv.height = Math.round(h * d); floorDraw(cv.width / (P.w + pad[0] + pad[2]));
+  draw(performance.now());
+}
+const back = t => { const c = 1.9, u = t - 1; return 1 + (c + 1) * u * u * u + c * u * u; };
+let prev = 0;
+function frame(now) {
+  const dt = Math.min(120, now - prev); prev = now;
+  const [rx, ry] = vis[0];
+  vis.forEach((v, i) => {
+    const o = drag && drag.live && drag.i === i ? drag.off : [0, 0], k = calm.matches ? 1 : 1 - Math.exp(-dt / 38);
+    v[0] += (st[i][0] + o[0] - v[0]) * k; v[1] += (st[i][1] + o[1] - v[1]) * k;
+  });
+  advanceWalk(Math.hypot(vis[0][0] - rx, vis[0][1] - ry), dt);
+  if (walkAmount || drag?.i === 0 || spin?.ride?.has?.(0) || outro) idleSince = now;
+  if (outro && !outro.done && now - outro.at > 1300) { outro.done = true; showCard(); }
+  if (next && !spin) goNext();
+  draw(now); requestAnimationFrame(frame);
+}
+function draw(now) {
+  const u = cv.width / (P.w + pad[0] + pad[2]);
+  cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, cv.width, cv.height); cx.setTransform(u, 0, 0, u, pad[0] * u, pad[1] * u);
+  cx.save(); cx.setTransform(1, 0, 0, 1, 0, 0); cx.drawImage(floor, 0, 0); cx.restore();
+  belt(now);
+  let sp = null;
+  if (spin) { const T = spin.fail ? 620 : 300, t = calm.matches && !spin.fail ? 1 : (now - spin.at) / T; if (t >= 1) spin = null; else sp = { ...spin, t: Math.max(0, t) }; }
+  const angOf = i => {
+    let a = st[i][2] * HALF;
+    const w = (now - (twirl[i] ?? -1e9)) / 420; if (w < 1 && !calm.matches) a -= (P.parts[i].r > 1 ? TAU / 6 : HALF) * (1 - back(Math.max(0, w)));   // 歯もスポークも元と重なる角度だけ回す
+    if (sp && sp.i === i) a += sp.fail ? sp.dir * .12 * Math.sin(Math.min(1, sp.t * 2.6) * Math.PI) : -sp.dir * HALF * (1 - back(sp.t));
+    if (sp && !sp.fail && sp.ride.has(i)) a -= sp.dir * HALF * (1 - back(sp.t));
+    if (drag && drag.pin && drag.i === i) a += Math.max(-.3, Math.min(.3, drag.sum * .8));
+    return a;
+  };
+  const top = sp ? sp.i : drag && drag.live ? drag.i : -1, order = P.parts.map((_, i) => i).sort((a, b) => (a === top) - (b === top) || (a === 0) - (b === 0));
+  // 一緒に回る部品は、歯車の軸のまわりを回りながら動く
+  const posOf = i => {
+    const f = sp && !sp.fail && sp.ride.get(i); if (!f) return vis[i];
+    const h = i ? 0 : .5, [gx, gy] = st[sp.i], a = sp.dir * HALF * back(sp.t), u = f[0] + h - gx, v = f[1] + h - gy;
+    return [gx + u * Math.cos(a) - v * Math.sin(a) - h, gy + u * Math.sin(a) + v * Math.cos(a) - h];
+  };
+  const one = i => {
+    const p = P.parts[i]; let [x, y] = posOf(i), lift = i === top && !(sp && sp.fail) ? .05 : 0, sc = 1;
+    const sh = now - (shake[i] || -1e9);
+    if (sh >= 0 && sh < 300 && !calm.matches) x += .06 * Math.sin(sh / 22) * (1 - sh / 300);
+    cx.save();
+    if (p.t === 'g') { cx.translate(x, y); if (lift) cx.scale(1.04, 1.04); gear(i, angOf(i), lift); }
+    else if (p.t === 'b') { cx.translate(x, y); if (lift) { cx.translate(p.w / 2, p.h / 2); cx.scale(1.04, 1.04); cx.translate(-p.w / 2, -p.h / 2); } block(p, looks[i], lift); }
+    else {
+      x += .5; y += .5;
+      if (outro) {
+        const t = now - outro.at, h = Math.min(1, t / 420), e = Math.max(0, Math.min(1, (t - 420) / 650));
+        y -= Math.sin(h * Math.PI) * .35; x += side[0] * e * 1.05; y += side[1] * e * 1.05;
+      }
+      cx.translate(x, y); robotDraw(now, lift);
+    }
+    cx.restore();
+  };
+  const riding = sp && !sp.fail ? [...sp.ride.keys()].sort((a, b) => b - a) : [], axle = i => { const p = P.parts[i]; if (p.t !== 'g') return; cx.save(); cx.translate(...posOf(i)); hub(p, angOf(i)); cx.restore(); };
+  const over1 = [...(top >= 0 ? [top] : []), ...riding];   // 動いているものは、いちばん上に描く
+  const rest = order.filter(i => !over1.includes(i)); rest.forEach(one); rest.forEach(axle); over1.forEach(i => { one(i); axle(i); });
+  if (sp && sp.fail) nope(sp);
+  if (outro && !calm.matches) sparks(now);
+}
+// 回せなかったとき：引っかかる角度まで回した形と、ぶつかる場所を赤で見せる（stop = 1 なら 90 度回した先、途中なら乗っている部品も描く）
+function nope(sp) {
+  const s = st[sp.i], q = new Path2D(), turn = new DOMMatrix().translate(s[0], s[1]).rotate(sp.dir * sp.stop * 90);
+  q.addPath(gpath[sp.i].line, turn.rotate(s[2] * 90));
+  if (sp.stop % 1) for (const j of sp.ride) {
+    const m = turn.translate(st[j][0] - s[0], st[j][1] - s[1]);
+    if (j) q.addPath(gpath[j].line, m.rotate(st[j][2] * 90)); else { const c = new Path2D(); c.arc(.5, .5, .4, 0, TAU); q.addPath(c, m); }
+  }
+  cx.save(); cx.globalAlpha = Math.min(1, (1 - sp.t) * 3); cx.fillStyle = 'rgba(214,48,28,.3)'; cx.fill(q); cx.strokeStyle = '#d6301c'; cx.lineWidth = .06; cx.setLineDash([.16, .12]); cx.stroke(q); cx.setLineDash([]);
+  for (const [x, y] of sp.hit) { for (const [w, k] of [[.2, INK], [.11, '#ff5a3c']]) { line([[x - .2, y - .2], [x + .2, y + .2]], k, w); line([[x + .2, y - .2], [x - .2, y + .2]], k, w); } }
+  cx.restore();
+}
+function sparks(now) {   // 出口で散る火花
+  if (!bits.length) for (let k = 0; k < 40; k++) bits.push({ a: Math.random() * TAU, v: 1.5 + Math.random() * 4.5, l: .4 + Math.random() * .6 });
+  const t = (now - outro.at - 350) / 1000, ox = P.exit[0] + .5 + side[0] * .5, oy = P.exit[1] + .5 + side[1] * .5; if (t < 0) return;
+  for (const b of bits) { if (t > b.l) continue; const f = u => [ox + Math.cos(b.a) * b.v * u, oy + Math.sin(b.a) * b.v * u + 3 * u * u]; cx.globalAlpha = 1 - t / b.l; line([f(Math.max(0, t - .05)), f(t)], t < b.l * .4 ? '#fff0b8' : '#ff9a2e', .05); }
+  cx.globalAlpha = 1;
+}
+
+/* ---------- 音 ---------- */
+let ac;
+function tone(f, at, len, vol, type = 'triangle', f2 = f) {
+  if (save.mute) return;
+  try {
+    ac = ac || new AudioContext(); if (ac.state === 'suspended') ac.resume();
+    const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + at;
+    o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f2, t + len);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + len);
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + len);
+  } catch {}
+}
+const snd = {
+  pick: () => tone(520, 0, .06, .12, 'triangle', 760), step: () => tone(360, 0, .04, .1, 'square', 260), drop: () => tone(300, 0, .09, .2, 'triangle', 140),
+  turn: r => { const f = r > 1 ? 330 : 520; [0, .06, .12].forEach((t, i) => tone(f * (1 + i * .12), t, .05, .1, 'square')); tone(f * 2, .2, .1, .12); },
+  bonk: () => tone(190, 0, .14, .22, 'triangle', 80), win: () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, i * .1, .2, .14, 'square')),
+};
+const sndUi = () => { $('snd').textContent = save.mute ? '♪OFF' : '♪ON'; $('snd').setAttribute('aria-label', save.mute ? 'Sound off' : 'Sound on'); };
+$('snd').onclick = () => { save.mute = !save.mute; store(); sndUi(); snd.pick(); };
+
+sndUi(); load(save.now || 0);
+new ResizeObserver(layout).observe($('stage'));
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
